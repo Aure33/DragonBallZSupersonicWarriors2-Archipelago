@@ -3,7 +3,8 @@
 -- Le script lit les ordres écrits dans REMOTE_DIR/cmd.txt (par research/scripts/remote.py, côté WSL),
 -- les exécute dans l'émulateur, puis écrit le compte rendu dans REMOTE_DIR/done.txt.
 -- Première ligne de cmd.txt : « id <nombre> » ; ensuite un ordre par ligne :
---   press <boutons> <images>   maintenir des boutons (ex. « A », « Up+B ») pendant n images, puis relâcher
+--   press <boutons> <images> [nom]  maintenir des boutons (ex. « A », « Up+B ») pendant n images, puis relâcher ;
+--                                    avec un nom, photo mémoire à la dernière image enfoncée
 --   wait <images>              laisser tourner le jeu n images (60 images = 1 seconde)
 --   shot <nom>                 capture d'écran -> REMOTE_DIR/<nom>.png
 --   dump <nom>                 photo de Main RAM -> DUMP_DIR/<nom>.bin
@@ -69,7 +70,7 @@ local function run_order(words)
         for button in words[2]:gmatch("[^+]+") do
             buttons[button] = true
         end
-        hold = { buttons = buttons, frames = tonumber(words[3]) or 1, release = 4 }
+        hold = { buttons = buttons, frames = tonumber(words[3]) or 1, release = 4, dump = words[4] }
     elseif order == "wait" then
         waiting = tonumber(words[2]) or 1
     elseif order == "shot" then
@@ -173,6 +174,9 @@ while true do
                 joypad.setanalog(hold.analog)
             end
             hold.frames = hold.frames - 1
+            if hold.frames == 0 and hold.dump then
+                dump(hold.dump) -- photo prise bouton encore enfoncé (ordre « press <boutons> <images> <nom> »)
+            end
         elseif hold.release > 0 then
             hold.release = hold.release - 1
         else
