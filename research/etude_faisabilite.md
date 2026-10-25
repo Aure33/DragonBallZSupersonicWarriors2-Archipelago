@@ -88,6 +88,29 @@ Les pages complètes n'ont pas pu être lues : seuls leurs extraits l'ont été.
   de combat (`00` = emplacement utilisé, `05` = vide, d'après le nombre de combats de Sangohan). Le sens du masque
   reste à trouver avec un essai : gagner un combat et comparer la mémoire avant et après.
 
+### Les deux points décisifs : vérifiés (2026-10-25)
+
+Détails et adresses : [ram_map.md](ram_map.md).
+
+1. **Histoire : ouvrir un niveau au hasard.** Chaque histoire est une carte de niveaux reliés. Chaque niveau a un
+   octet d'état dans la sauvegarde (`0` fermé, `3` ouvert, `5` gagné). Ouvrir le niveau 10 de Goku seul, puis placer
+   le curseur dessus, le lance bien, sans les niveaux 2 à 9. Le client pourra :
+   - ouvrir les niveaux reçus ;
+   - refermer ceux que le jeu ouvre tout seul après une victoire ;
+   - voir qu'un niveau est gagné quand son octet passe à 5.
+2. **Maximum : jouer le niveau 10 sans les précédents.** Le Maximum est aussi une carte de 20 niveaux par difficulté.
+   - Un compteur de « niveaux franchis » dans la sauvegarde rend les niveaux visibles.
+   - Le curseur se place par écriture, et le niveau 10 se lance directement.
+   - Le déverrouillage du mode est un bit de la sauvegarde.
+
+   Pour n'autoriser que les niveaux reçus, le client remettra le curseur sur un niveau reçu.
+
+Reste à trouver :
+- les bits de Hard et de Mania ;
+- les compteurs Hard et Mania ;
+- les bits des personnages (probablement dans le même champ de déblocages) ;
+- comment savoir qu'un niveau du Maximum vient d'être gagné.
+
 ## Proposition de world (à valider)
 
 **Lieux (checks)**, environ 230 :

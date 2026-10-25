@@ -18,7 +18,11 @@ sur le modèle du world *Attack of the Saiyans* (`~/Coding/ArchipelagoRom/Dragon
 - Maximum : un combat reçu (ex. le 10) doit être jouable directement, sans les précédents.
 
 ## État actuel
-- 2026-10-25 : étude faite, dépôt créé. Recherche en mémoire en cours (étude, section « Ce qu'il faut trouver »).
+- 2026-10-25 : étude faite, dépôt créé. Points décisifs vérifiés en jeu : ouvrir un niveau d'histoire au hasard et
+  lancer directement le niveau 10 du Maximum (`research/ram_map.md`). États de Claude sur `sw2_research` :
+  1 = menu des modes (sauvegarde de l'utilisateur), 2 = carte de Goku, 3 = début du 1er combat, 4 = niveau 1 gagné,
+  5 = niveau 10 de Goku ouvert, 6 = menu avec Maximum débloqué, 7 = choix de difficulté, 8 = carte Maximum Novice,
+  9 = Maximum Novice avec 9 niveaux franchis.
 
 ## Environnement
 | Élément | Emplacement |
