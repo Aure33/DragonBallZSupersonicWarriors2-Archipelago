@@ -71,7 +71,6 @@ Les deux modes sont des cartes de niveaux en grille de **5 colonnes** (case = li
 |---|---|---|---|
 | Case du curseur, carte d'histoire | `0x0DE508` | ✅ | 0 → 5 en descendant d'une case ; 12 écrit → curseur sur le niveau 10, qui se lance avec A |
 | Case du curseur, carte du Maximum | `0x0DE56C` | ✅ | niveau 1 = 0, niveau 9 = 2, niveau 10 = 7 ; 7 écrit puis A → combat du niveau 10 (Goku, Sangohan, Vegeta) |
-
 | Histoire affichée sur la carte (0 = Goku, 1 = Sangohan, ordre de `script.bin`) | `0x0DE4F4` | 🟡 | Carte de Goku 0, de Sangohan 1 |
 | Écran : 26 sur une carte (histoire ou Maximum), 27 sur le menu des modes, 0 sur la roue des histoires | `0x0E1AB1` | 🟡 | 4 photos |
 | Boutons enfoncés (u16, ordre KEYINPUT de la DS : R = 0x100, L = 0x200) | `0x0DD4E0` | ✅ | Photos R / L tenus |

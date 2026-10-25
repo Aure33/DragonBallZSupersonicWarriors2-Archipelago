@@ -1,0 +1,62 @@
+import os
+from typing import ClassVar
+
+from BaseClasses import Tutorial
+from Options import PerGameCommonOptions
+from worlds.AutoWorld import WebWorld, World
+
+from . import client as client  # importing the module registers the BizHawk client
+from . import items, locations
+from .rom import DbzSw2ProcedurePatch, DbzSw2Settings
+
+
+class DbzSw2WebWorld(WebWorld):
+    game = items.GAME_NAME
+    theme = "grass"
+    tutorials = [
+        Tutorial(
+            "Multiworld Setup Guide",
+            "A guide to setting up Dragon Ball Z - Supersonic Warriors 2 for Archipelago.",
+            "English",
+            "setup_en.md",
+            "setup/en",
+            ["Aure33"],
+        ),
+    ]
+
+
+class DbzSw2World(World):
+    """
+    Dragon Ball Z: Supersonic Warriors 2 is a 2D fighting game for the Nintendo DS. Each character's story is a map of
+    battles; in this world, the levels of the maps open with items found in the multiworld.
+    """
+
+    game = items.GAME_NAME
+    web = DbzSw2WebWorld()
+    options_dataclass = PerGameCommonOptions
+    settings_key = "dbz_sw2_settings"
+    settings: ClassVar[DbzSw2Settings]
+
+    item_name_to_id = items.ITEM_NAME_TO_ID
+    location_name_to_id = locations.LOCATION_NAME_TO_ID
+
+    def create_regions(self) -> None:
+        locations.create_all_locations(self)
+
+    def set_rules(self) -> None:
+        locations.set_all_rules(self)
+
+    def create_items(self) -> None:
+        items.create_all_items(self)
+
+    def create_item(self, name: str) -> items.DbzSw2Item:
+        return items.create_item(self, name)
+
+    def get_filler_item_name(self) -> str:
+        return items.FILLER_ITEM
+
+    def generate_output(self, output_directory: str) -> None:
+        # The patch holds no change to the game: opening it lets the BizHawk Client start BizHawk with the ROM.
+        patch = DbzSw2ProcedurePatch(player=self.player, player_name=self.player_name)
+        patch.write(os.path.join(output_directory,
+                                 f"{self.multiworld.get_out_file_name_base(self.player)}{patch.patch_file_ending}"))

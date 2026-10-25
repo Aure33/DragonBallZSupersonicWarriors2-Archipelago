@@ -24,6 +24,17 @@ sur le modèle du world *Attack of the Saiyans* (`~/Coding/ArchipelagoRom/Dragon
   5 = niveau 10 de Goku ouvert, 6 = menu avec Maximum débloqué, 7 = choix de difficulté, 8 = carte Maximum Novice,
   9 = Maximum Novice avec 9 niveaux franchis.
 
+- 2026-10-26 : **world 0.1.0 (histoire de Goku)** dans `worlds/dbz_sw2` (lien dans le clone d'Archipelago) :
+  14 lieux (niveau gagné), 13 objets « Goku Story - Level N » (le niveau 1 est ouvert), but = niveau 14. Client :
+  checks, ouverture des niveaux reçus et refermeture de ceux que le jeu ouvre, curseur placé sur le premier niveau
+  ouvert à l'arrivée sur la carte. 15 tests du world + tests génériques verts. **Essai réel réussi** (seed avec
+  APQuest) : niveau 1 gagné → objet envoyé à Ami ; niveau 10 reçu → ouvert, curseur dessus, gagné → niveau 3 reçu.
+  - Outils : `research/scripts/play_level.py <octet du niveau>` (joue et gagne un niveau), `win_fight.py`,
+    `tools/build_apworld.sh --deploy`, `tools/live_test.sh` (comme le premier world).
+  - Piège : un BizHawk Client resté ouvert chez l'utilisateur prend la connexion au script de BizHawk (un seul client
+    accepté) : demander avant de le fermer.
+  - Suite : autres histoires (tables de cases à décoder), personnages en objets (bits de 0x1DC), mode Maximum.
+
 ## Environnement
 | Élément | Emplacement |
 |---|---|
