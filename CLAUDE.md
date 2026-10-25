@@ -1,0 +1,40 @@
+# DBZ: Supersonic Warriors 2 → Archipelago
+
+## But
+Ajouter *Dragon Ball Z: Supersonic Warriors 2* (Nintendo DS, 2005) à Archipelago, avec le client BizHawk générique,
+sur le modèle du world *Attack of the Saiyans* (`~/Coding/ArchipelagoRom/DragonBallZAttackoftheSaiyans-Archipelago`,
+à réutiliser : télécommande, outils de test, organisation, client).
+Étude de départ : [research/etude_faisabilite.md](research/etude_faisabilite.md).
+
+## Utilisateur
+- Développeur Python ; débutant sur Archipelago et la rétro-ingénierie. Explications **courtes, en français**.
+- Veut tout faire faire par Claude via la télécommande BizHawk ; ne lui parler que de ce qui le concerne.
+
+## Ce que veut l'utilisateur (2026-10-25)
+- Lieux : chaque niveau d'histoire gagné (chaque route alternative compte), chaque combat du **mode Maximum** dans
+  chaque difficulté (Novice, Hard, Mania ; boss finaux Cell, Broly, Goku).
+- Objets : chaque niveau d'histoire, chaque personnage, les difficultés du Maximum. Gagner un niveau n'ouvre **pas**
+  le suivant. Tout dans le pot commun (pas de part locale).
+- Maximum : un combat reçu (ex. le 10) doit être jouable directement, sans les précédents.
+
+## État actuel
+- 2026-10-25 : étude faite, dépôt créé. Recherche en mémoire en cours (étude, section « Ce qu'il faut trouver »).
+
+## Environnement
+| Élément | Emplacement |
+|---|---|
+| Ce dépôt | `~/Coding/ArchipelagoRom/DragonBallZSupersonicWarriors2-Archipelago` (WSL) |
+| Archipelago (sources, venv) | `~/Coding/ArchipelagoRom/Archipelago` (0.6.8) ; Windows : `C:\ProgramData\Archipelago` |
+| BizHawk | `C:\Users\Aurelien\Desktop\archipelago\BizHawk-2.11.1-win-x64\EmuHawk.exe` (melonDS) |
+| ROM de l'utilisateur | `C:\Users\Aurelien\Desktop\TOUT\Jeu\SAve jeu\Rom DS\Dragon Ball Z - Supersonic Warriors 2.nds` (EU `ADBP` rév. 0) — **jamais dans Git**, **ne jamais toucher à son `.sav`** |
+| Dossier de recherche (Windows) | `C:\Users\Aurelien\Desktop\archipelago\sw2_research\` : copie de la ROM `sw2_research.nds` (sa sauvegarde BizHawk `sw2_research.SaveRAM` et ses états sont à Claude, séparés de ceux de l'utilisateur), `remote.lua`, `remote/`, `dumps/` |
+
+Lancer BizHawk pour la recherche (demander avant de fermer un BizHawk de l'utilisateur) :
+`EmuHawk.exe --lua=C:\Users\Aurelien\Desktop\archipelago\sw2_research\remote.lua C:\Users\Aurelien\Desktop\archipelago\sw2_research\sw2_research.nds`
+puis `python3 research/scripts/remote.py "shot ecran" "read 0DD5B4 16"` (captures dans `sw2_research\remote\`).
+Fermer avec `taskkill /F` : rien n'est écrit dans la sauvegarde.
+
+## Conventions
+Les mêmes que le premier world : pas d'invention (chaque adresse et donnée avec sa source), noms officiels tirés de la
+ROM, code et docs du world en anglais, recherche en français, rien du jeu dans Git, petits commits, commits terminés
+par « Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com> ».
