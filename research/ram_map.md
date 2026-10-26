@@ -66,7 +66,8 @@ Ginyu = bit 8, Freezer = 6, Dr Gero = 9, C-18 = 10, Cell = 11 **ou** 12, Bou = 1
 La roue relit les bits à chaque entrée.
 
 ### Techniques (masque à +0x00 de la fiche)
-Un bit par technique de l'histoire, les bits inutilisés à 1 (76 techniques en tout). Dans les scripts, la commande
+Un bit par technique de l'histoire, les bits inutilisés à 1 (76 techniques en tout). ✅ Goku : bit 0 (Kaioken) puis
+bit 4 (Double Attack) s'allument pendant la scène d'avant-combat du niveau 1 (0x80 → 0x81 → 0x91). Dans les scripts, la commande
 `46 0C <n° de fiche> <bit>` teste le bit juste avant le message « Learned … » (et `46 0C 0F <bit>` le bit d'un
 personnage). Liste complète, avec la scène où chaque technique s'apprend : [story_data.md](story_data.md).
 

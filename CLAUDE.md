@@ -43,10 +43,17 @@ sur le modèle du world *Attack of the Saiyans* (`~/Coding/ArchipelagoRom/Dragon
   par le jeu reste inatteignable sur la carte affichée ; curseur placé sur le niveau 3 reçu au retour du combat.
   - Pièges : la carte affichée garde sa copie des niveaux jouables (bit 0x10 des cases, `0x0DE514`) ; `0x0DE300` et
     `0x0E1AB1` ne disent pas si une carte est affichée (après un combat) → `0x0DE500` = 0xFF.
-  - Seeds : quasi tout est progression (150 objets / 155 lieux) ; avec un joueur en accessibilité `minimal` et
-    plusieurs joueurs SW2, ~13 % des seeds échouaient au remplissage → le world impose l'accessibilité `full` (100/100 seeds).
-    Piste pour plus de lieux : les 76 techniques (il faut
-    d'abord comprendre quand jouent les scènes « et si… » 12xxx/13xxx et les fins 20xxx, où s'apprennent 60 d'entre elles).
+  - Seeds : avec 150 objets de progression pour 155 lieux, ~13 % des seeds échouaient (accessibilité `minimal`,
+    plusieurs joueurs SW2) → résolu en 0.3.0 par les techniques (plus de lieux).
+
+- 2026-10-26 : **world 0.3.0 (techniques)** : +72 lieux « <Histoire> Story - Learn <technique> » (bit du masque à +0x00
+  de la fiche) → 227 lieux. Scènes délimitées par `4F 04 <scène>` (et non par la table d'en-tête), sauts `52 04`.
+  Une technique s'apprend en lançant un niveau (scène 10xxx, vérifié : Kaioken et Double Attack partent avant le
+  combat du niveau 1 de Goku), en le gagnant (11xxx) ou dans la fin qui le suit (20xxx, sauts sans condition) : règle
+  = niveau jouable. 4 techniques des scènes « et si… » (12xxx/13xxx, condition de combat non décodée : variables
+  `46 0C 12..15`) laissées de côté. 150/150 seeds sans imposer `full` (contrainte retirée). Essai réel réussi.
+  - Non vérifié : SKIP d'une scène (l'écran tactile ne répond pas à la télécommande, ordre `drag` ajouté sans effet).
+  - Suite : mode Maximum (60 lieux, niveaux et difficultés en objets), les 18 autres personnages en objets.
 
 ## Environnement
 | Élément | Emplacement |

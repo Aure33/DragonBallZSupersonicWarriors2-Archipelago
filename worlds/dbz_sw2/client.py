@@ -11,7 +11,7 @@ from worlds._bizhawk.client import BizHawkClient
 from . import ram
 from .data import CHARACTER_BITS, STORIES, STORY_CHARACTERS, Story
 from .items import CHARACTER_ITEMS, GAME_NAME, ITEM_NAME_TO_ID, LEVEL_ITEMS
-from .locations import LEVEL_LOCATIONS, goal_stories
+from .locations import LEVEL_LOCATIONS, TECHNIQUE_LOCATIONS, goal_stories
 from .rom import PATCH_FILE_ENDING
 
 if TYPE_CHECKING:
@@ -39,12 +39,18 @@ def received_levels(item_ids: Collection[int]) -> set[tuple[str, int]]:
 
 
 def won_locations(records: dict[str, bytes], location_ids: Collection[int]) -> set[int]:
-    """Locations among `location_ids` whose level is won in the story records (story name -> record)."""
+    """Locations among `location_ids` done in the story records (story name -> record): levels won, techniques
+    learned."""
     won = set()
     for location_id in location_ids:
         if location_id in LEVEL_LOCATIONS:
             story, level = LEVEL_LOCATIONS[location_id]
             if story.name in records and level_state(records[story.name], level) == ram.LEVEL_WON:
+                won.add(location_id)
+        elif location_id in TECHNIQUE_LOCATIONS:
+            technique = TECHNIQUE_LOCATIONS[location_id]
+            record = records.get(technique.story.name)
+            if record is not None and int.from_bytes(record[:ram.TECHNIQUES_SIZE], "little") >> technique.bit & 1:
                 won.add(location_id)
     return won
 

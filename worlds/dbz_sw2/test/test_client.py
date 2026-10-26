@@ -20,6 +20,12 @@ class TestClient(unittest.TestCase):
         location = LOCATION_NAME_TO_ID[level_location(GOKU, 1)]
         self.assertEqual({location}, won_locations({"Goku": record(5, 3)}, set(LOCATION_NAME_TO_ID.values())))
 
+    def test_learned_technique_is_a_check(self) -> None:
+        kaioken = LOCATION_NAME_TO_ID["Goku Story - Learn Kaioken"]  # bit 0, seen set in game before the first fight
+        learned = bytes([0x81]) + record(3)[1:]
+        self.assertIn(kaioken, won_locations({"Goku": learned}, set(LOCATION_NAME_TO_ID.values())))
+        self.assertNotIn(kaioken, won_locations({"Goku": record(3)}, set(LOCATION_NAME_TO_ID.values())))
+
     def test_unused_slots_are_not_checks(self) -> None:
         self.assertEqual(set(), won_locations({"Goku": record(3)}, set(LOCATION_NAME_TO_ID.values())))
 

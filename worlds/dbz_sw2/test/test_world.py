@@ -1,8 +1,8 @@
 from BaseClasses import CollectionState
 
-from ..data import CHARACTER_BITS, GOKU, STORIES, STORY_CHARACTERS
+from ..data import CHARACTER_BITS, GOKU, STORIES, STORY_CHARACTERS, STORY_TECHNIQUES
 from ..items import level_item
-from ..locations import level_location
+from ..locations import level_location, technique_location
 from . import DbzSw2TestBase
 
 FRIEZA = next(story for story in STORIES if story.name == "Frieza")
@@ -15,6 +15,11 @@ class TestData(DbzSw2TestBase):
         for story in STORIES:
             self.assertEqual(len(story.cells), len(set(story.cells)), story.name)
             self.assertTrue(all(0 <= cell < 20 for cell in story.cells), story.name)
+
+    def test_techniques_are_learned_on_a_level_of_their_story(self) -> None:
+        self.assertEqual(72, len(STORY_TECHNIQUES))
+        for technique in STORY_TECHNIQUES:
+            self.assertTrue(1 <= technique.level <= technique.story.levels, technique)
 
     def test_story_characters_are_known(self) -> None:
         self.assertTrue(set(STORY_CHARACTERS) <= set(CHARACTER_BITS))
@@ -29,6 +34,13 @@ class TestStories(DbzSw2TestBase):
         self.assertFalse(self.can_reach_location(level_location(GOKU, 10)))
         self.collect_by_name(level_item(GOKU, 10))
         self.assertTrue(self.can_reach_location(level_location(GOKU, 10)))
+
+    def test_a_technique_needs_its_level(self) -> None:
+        relax = next(technique for technique in STORY_TECHNIQUES if technique.name == "Relax!")  # Frieza, level 9
+        self.collect_by_name("Frieza")
+        self.assertFalse(self.can_reach_location(technique_location(relax)))
+        self.collect_by_name(level_item(FRIEZA, 9))
+        self.assertTrue(self.can_reach_location(technique_location(relax)))
 
     def test_a_hidden_story_needs_its_character(self) -> None:
         self.assertFalse(self.can_reach_location(level_location(FRIEZA, 1)))

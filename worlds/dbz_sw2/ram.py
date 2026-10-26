@@ -17,6 +17,8 @@ SAVE_MAGIC = b"DBZ2"
 STORY_RECORDS = SAVE_IMAGE + 0x74
 """15 story records of STORY_RECORD_SIZE bytes, in the order of the scripts in romdata/scene/script.bin."""
 STORY_RECORD_SIZE = 0x18
+TECHNIQUES_SIZE = 2
+"""The record starts with the story's technique mask (u16): one bit per technique learned, unused bits set."""
 LEVEL_STATES_OFFSET = 0x04
 """One byte per level of the story map from here (20 bytes)."""
 LEVEL_LOCKED, LEVEL_OPEN, LEVEL_WON = 0, 3, 5

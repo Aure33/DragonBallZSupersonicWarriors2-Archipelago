@@ -1,9 +1,7 @@
-import logging
 import os
 from typing import Any, ClassVar
 
 from BaseClasses import Tutorial
-from Options import Accessibility
 from worlds.AutoWorld import WebWorld, World
 
 from . import client as client  # importing the module registers the BizHawk client
@@ -42,13 +40,6 @@ class DbzSw2World(World):
 
     item_name_to_id = items.ITEM_NAME_TO_ID
     location_name_to_id = locations.LOCATION_NAME_TO_ID
-
-    def generate_early(self) -> None:
-        # Nearly every item opens a location: with minimal accessibility, the fill can run out of room (seen with two
-        # players of this game). Full accessibility costs nothing here.
-        if self.options.accessibility != Accessibility.option_full:
-            logging.warning(f"{self.player_name}: Dragon Ball Z - Supersonic Warriors 2 uses full accessibility.")
-            self.options.accessibility.value = Accessibility.option_full
 
     def create_regions(self) -> None:
         locations.create_all_locations(self)

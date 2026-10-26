@@ -13,6 +13,7 @@
 --   save <emplacement>         état de sauvegarde dans l'emplacement 0-9
 --   load <emplacement>         charger l'état de sauvegarde 0-9
 --   touch <x> <y> <images>     toucher l'écran tactile en (x, y)
+--   drag <x1> <y> <x2> [images] glisser le stylet de x1 à x2 sur la ligne y
 --   buttons                    lister les noms des boutons de la manette
 --   frame                      numéro de l'image en cours
 -- Il n'écrit dans la mémoire du jeu que sur un ordre « write », réservé aux expériences de recherche dans les
@@ -101,6 +102,12 @@ local function run_order(words)
     elseif order == "touch" then
         hold = { buttons = { Touch = true }, frames = tonumber(words[4]) or 2, release = 4,
                  analog = { ["Touch X"] = tonumber(words[2]), ["Touch Y"] = tonumber(words[3]) } }
+    elseif order == "drag" then
+        -- drag x1 y x2 [images] : glisse le stylet de x1 à x2 sur la ligne y
+        local x1, y, x2 = tonumber(words[2]), tonumber(words[3]), tonumber(words[4])
+        local frames = tonumber(words[5]) or 12
+        hold = { buttons = { Touch = true }, frames = frames, release = 4, analog = { ["Touch X"] = x1, ["Touch Y"] = y },
+                 drag = { from = x1, to = x2, total = frames } }
     elseif order == "buttons" then
         local names = {}
         for name, _ in pairs(joypad.get()) do
@@ -170,6 +177,10 @@ while true do
     if hold ~= nil then
         if hold.frames > 0 then
             joypad.set(hold.buttons)
+            if hold.drag then
+                local done = hold.drag.total - hold.frames
+                hold.analog["Touch X"] = math.floor(hold.drag.from + (hold.drag.to - hold.drag.from) * done / hold.drag.total)
+            end
             if hold.analog then
                 joypad.setanalog(hold.analog)
             end

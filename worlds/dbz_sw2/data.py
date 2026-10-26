@@ -1,6 +1,8 @@
 """Game data used by the world and the client (research/ram_map.md, research/etude_faisabilite.md)."""
 from typing import NamedTuple
 
+from .technique_data import TECHNIQUES
+
 CHARACTER_BITS: dict[str, int] = {
     "Goku (SS)": 0,
     "Gohan (SS2)": 1,
@@ -71,3 +73,19 @@ GOKU = STORIES[0]
 
 STORY_CHARACTERS: tuple[str, ...] = tuple(name for story in STORIES for name in story.characters)
 """Characters that open a story: they are items, the other characters unlock as in the game."""
+
+
+class Technique(NamedTuple):
+    story: Story
+    bit: int
+    """Bit of the story record's technique mask, set by the game when the technique is learned."""
+    name: str
+    level: int
+    """Level to start (the scene before its fight teaches it) or to win (the scene after it, or the ending it leads
+    to): either way, the level must be open."""
+
+
+STORY_TECHNIQUES: tuple[Technique, ...] = tuple(Technique(STORIES[record], bit, name, level)
+                                               for record, bit, name, level in TECHNIQUES)
+"""72 of the 76 techniques: the 4 others are learned in "what if" scenes, which only play when a condition of the
+fight is met (not known yet)."""
