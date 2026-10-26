@@ -63,6 +63,13 @@ sur le modèle du world *Attack of the Saiyans* (`~/Coding/ArchipelagoRom/Dragon
   avoir fini Novice, niveau 1 puis niveau 10 Novice gagnés → lieux envoyés, curseur placé, cases non reçues
   inatteignables. 150/150 seeds.
 
+- 2026-10-26 : dépôt rangé comme le premier world : README (anglais), CHANGELOG, guides `setup_en.md` / `setup_fr.md`,
+  modèle YAML dans `examples/`, GitHub Actions (`tests.yml` : tests + 100 seeds ; `release.yml` : sur tag `vX.Y.Z`),
+  modèle de bug. Release **v0.4.0**. Publier : monter `world_version`, section du CHANGELOG, commit + push, puis
+  `git tag -a vX.Y.Z -m "…" && git push origin vX.Y.Z`.
+- Recherche : interpréteur des scripts et bloc de résultat du combat décodés (`research/ram_map.md`, fin) ; les 4
+  techniques « et si… » attendent la liste des n° de personnages et le sens des bits du masque `0x0DD5A0`.
+
 ## Environnement
 | Élément | Emplacement |
 |---|---|
