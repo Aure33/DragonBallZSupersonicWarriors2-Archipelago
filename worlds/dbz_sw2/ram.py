@@ -22,13 +22,30 @@ LEVEL_STATES_OFFSET = 0x04
 LEVEL_LOCKED, LEVEL_OPEN, LEVEL_WON = 0, 3, 5
 """Level states seen in game: the game opens the next levels (3) when one is won (5)."""
 
-SCREEN = 0x0E1AB1
-"""26 on a level map (story or Maximum), other values elsewhere."""
-SCREEN_MAP = 26
-MAP_KIND = 0x0DE300
-"""0x40 on a story map, 0x20 on the Maximum map, other values elsewhere (10 snapshots of maps and other screens)."""
-STORY_MAP_KIND = 0x40
+STORY_MAP_SHOWN = 0x0DE500
+"""STORY_MAP_SHOWN_VALUE while a story map is on screen (reached from the story wheel or after a fight), 0 elsewhere."""
+STORY_MAP_SHOWN_VALUE = 0xFF
+MAP_CELLS = 0x0DE514
+"""u32: DS address of the cells of the story map on screen (MAP_CELL_COUNT records of MAP_CELL_SIZE bytes, one per
+cell), built from the story record when the map shows. The game keeps them up to date after a win, not the client's
+changes to the record."""
+DS_MAIN_RAM_START = 0x02000000
+DS_MAIN_RAM_SIZE = 0x400000
+MAP_CELL_COUNT = 20
+MAP_CELL_SIZE = 12
+MAP_CELL_FLAGS_OFFSET = 8
+"""Byte of a cell: its links to the next cells (low 4 bits) and CELL_REACHABLE."""
+CELL_REACHABLE = 0x10
+"""Set on the cells of the open and won levels: the cursor only moves to those cells."""
+PLAYABLE_STATES = (LEVEL_OPEN, 4, LEVEL_WON)
+"""Level states the game lets the player start (4 is a won level too)."""
 SHOWN_STORY = 0x0DE4F4
 """Story of the map on screen, as an index into the story records."""
 STORY_CURSOR = 0x0DE508
 """Cell of the story map cursor (row * 5 + column); writing it moves the cursor, and A starts that level."""
+
+CHARACTERS = SAVE_IMAGE + 0x1DC
+"""u32: one bit per unlocked character (data.CHARACTER_BITS); a story other than the first seven shows on the story
+wheel once one of its characters is unlocked."""
+NEW_CHARACTERS = SAVE_IMAGE + 0x1E0
+"""u32: same bits, set together with CHARACTERS when the game unlocks a character (its "new" mark)."""

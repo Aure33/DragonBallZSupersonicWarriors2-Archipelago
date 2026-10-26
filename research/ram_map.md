@@ -60,8 +60,15 @@ Le jeu travaille directement sur sa copie en mémoire, et la réécrit dans la s
 | 26 | Dabura | Bou 11007 |
 | 27 | Shenron | Ginue 11008 |
 
-Les histoires disponibles au départ : Goku, Sangohan, Krilin, Piccolo, Vegeta, Trunks, Gotrunks ; celle d'un autre
-personnage apparaît avec son bit (vérifié pour Freezer).
+Les histoires disponibles au départ : Goku, Sangohan, Krilin, Piccolo, Vegeta, Trunks, Gotrunks. Les 8 autres
+apparaissent sur la roue quand l'un de ces bits est allumé (✅ 2026-10-26, un bit écrit puis la roue photographiée) :
+Ginyu = bit 8, Freezer = 6, Dr Gero = 9, C-18 = 10, Cell = 11 **ou** 12, Bou = 13 **ou** 14, Cooler = 15, Broly = 17.
+La roue relit les bits à chaque entrée.
+
+### Techniques (masque à +0x00 de la fiche)
+Un bit par technique de l'histoire, les bits inutilisés à 1 (76 techniques en tout). Dans les scripts, la commande
+`46 0C <n° de fiche> <bit>` teste le bit juste avant le message « Learned … » (et `46 0C 0F <bit>` le bit d'un
+personnage). Liste complète, avec la scène où chaque technique s'apprend : [story_data.md](story_data.md).
 
 ## Cartes (histoire et Maximum)
 
@@ -71,19 +78,28 @@ Les deux modes sont des cartes de niveaux en grille de **5 colonnes** (case = li
 |---|---|---|---|
 | Case du curseur, carte d'histoire | `0x0DE508` | ✅ | 0 → 5 en descendant d'une case ; 12 écrit → curseur sur le niveau 10, qui se lance avec A |
 | Case du curseur, carte du Maximum | `0x0DE56C` | ✅ | niveau 1 = 0, niveau 9 = 2, niveau 10 = 7 ; 7 écrit puis A → combat du niveau 10 (Goku, Sangohan, Vegeta) |
-| Histoire affichée sur la carte (0 = Goku, 1 = Sangohan, ordre de `script.bin`) | `0x0DE4F4` | 🟡 | Carte de Goku 0, de Sangohan 1 |
-| Écran : 26 sur une carte (histoire ou Maximum), 27 sur le menu des modes, 0 sur la roue des histoires | `0x0E1AB1` | 🟡 | 4 photos |
+| Histoire choisie sur la roue, donc celle de la carte (0 = Goku, ordre des fiches) | `0x0DE4F4` | ✅ | Suit la roue de 0 à 14 ; carte de Freezer = 8 |
+| **Carte d'histoire affichée** : 0xFF, sinon 0 | `0x0DE500` | ✅ | 0xFF sur 7 photos de cartes d'histoire (en venant de la roue ou après un combat), 0 sur la roue, le menu, la carte du Maximum, en combat |
+| **Cases de la carte affichée** (u32, adresse DS) : 20 × 12 octets, un par case | `0x0DE514` | ✅ | 0 hors carte d'histoire. Octet +8 d'une case : liaisons (4 bits bas) et bit `0x10` = le curseur peut y aller (voir ci-dessous) |
+| Écran : 26 sur une carte en arrivant de la roue, 28 sur la même carte après un combat, 26 aussi sur la roue | `0x0E1AB1` | ❌ | Pas fiable pour savoir si une carte est affichée |
+| Type de carte : 0x40 sur une carte d'histoire en venant de la roue, mais 0 après un combat | `0x0DE300` | ❌ | Remplacé par `0x0DE500` |
 | Boutons enfoncés (u16, ordre KEYINPUT de la DS : R = 0x100, L = 0x200) | `0x0DD4E0` | ✅ | Photos R / L tenus |
+
+**La carte affichée garde sa propre copie** des niveaux jouables, faite à son ouverture depuis la fiche : après une
+victoire, le jeu y ouvre les niveaux suivants, et refermer ces niveaux dans la fiche ne suffit pas (le niveau 4 de
+Freezer, refermé dans la fiche, a pu être atteint et lancé). Le bit `0x10` de l'octet +8 de chaque case commande
+les déplacements du curseur : éteint, le curseur ne va plus sur la case ; allumé sur une case fermée, il y va (✅ :
+Goku, case 5). Il ne bloque pas le lancement d'un niveau déjà sous le curseur. Le client le tient donc à jour, et
+place le curseur sur un niveau ouvert à l'arrivée sur la carte.
 
 Le curseur ne se déplace qu'entre niveaux reliés et atteints : un niveau ouvert isolé n'est atteignable qu'en
 écrivant la case du curseur. Valeurs d'un niveau : 0 caché, 1 « ? » visible non jouable, 3 ouvert, 4 et 5 comptés
 gagnés et jouables (4 : sans note ?), 2 et 6 cachés.
 
 Case de chaque niveau : `romdata/scene/maptables.bin` (archive de 19 tables `story_maptable_<code>.tbl`,
-`max_maptable_a/b/c.tbl`). Pour Goku, 20 enregistrements de 47 octets, un par case, chacun terminé par les numéros de
-scène avant / après (10000 + n / 11000 + n ; 10000 / 10000 = case vide) : niveaux 0→case 0, 1→5, 2→6, 3→7, 4→8,
-5→9, 6→11, 7→16, 8→1, 9→12, 10→17, 11→3, 12→14, 13→19. Les autres tables ont des enregistrements de taille
-variable (à décoder).
+`max_maptable_a/b/c.tbl`), décodée pour les 15 histoires par `research/scripts/extract_story_data.py` →
+[story_data.md](story_data.md) (155 niveaux ; le nombre de niveaux de chaque histoire est celui de la sauvegarde, où
+les octets au-delà valent 5). Vérifié en jeu sur les cartes de Goku et de Freezer.
 
 ## Combat
 

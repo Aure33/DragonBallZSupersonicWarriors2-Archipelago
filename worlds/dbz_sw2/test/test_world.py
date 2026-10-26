@@ -1,10 +1,27 @@
-from ..data import GOKU
+from BaseClasses import CollectionState
+
+from ..data import CHARACTER_BITS, GOKU, STORIES, STORY_CHARACTERS
 from ..items import level_item
 from ..locations import level_location
 from . import DbzSw2TestBase
 
+FRIEZA = next(story for story in STORIES if story.name == "Frieza")
+CELL = next(story for story in STORIES if story.name == "Cell")
 
-class TestGokuStory(DbzSw2TestBase):
+
+class TestData(DbzSw2TestBase):
+    def test_155_levels_on_20_cell_maps(self) -> None:
+        self.assertEqual(155, sum(story.levels for story in STORIES))
+        for story in STORIES:
+            self.assertEqual(len(story.cells), len(set(story.cells)), story.name)
+            self.assertTrue(all(0 <= cell < 20 for cell in story.cells), story.name)
+
+    def test_story_characters_are_known(self) -> None:
+        self.assertTrue(set(STORY_CHARACTERS) <= set(CHARACTER_BITS))
+        self.assertEqual(7, sum(1 for story in STORIES if not story.characters))
+
+
+class TestStories(DbzSw2TestBase):
     def test_level_1_is_open_from_the_start(self) -> None:
         self.assertTrue(self.can_reach_location(level_location(GOKU, 1)))
 
@@ -13,8 +30,38 @@ class TestGokuStory(DbzSw2TestBase):
         self.collect_by_name(level_item(GOKU, 10))
         self.assertTrue(self.can_reach_location(level_location(GOKU, 10)))
 
-    def test_goal_needs_the_last_level(self) -> None:
-        self.collect_all_but(level_item(GOKU, GOKU.levels))
+    def test_a_hidden_story_needs_its_character(self) -> None:
+        self.assertFalse(self.can_reach_location(level_location(FRIEZA, 1)))
+        self.collect_by_name(level_item(FRIEZA, 2))
+        self.assertFalse(self.can_reach_location(level_location(FRIEZA, 2)))
+        self.collect_by_name("Frieza")
+        self.assertTrue(self.can_reach_location(level_location(FRIEZA, 1)))
+        self.assertTrue(self.can_reach_location(level_location(FRIEZA, 2)))
+
+    def test_either_cell_opens_his_story(self) -> None:
+        location = self.multiworld.get_location(level_location(CELL, 1), self.player)
+        self.assertFalse(location.can_reach(CollectionState(self.multiworld)))
+        for character in CELL.characters:
+            with self.subTest(character):
+                state = CollectionState(self.multiworld)
+                state.collect(self.get_item_by_name(character))
+                self.assertTrue(location.can_reach(state))
+
+    def test_goal_needs_the_last_level_of_every_story(self) -> None:
+        for story in (GOKU, FRIEZA):
+            with self.subTest(story.name):
+                state = CollectionState(self.multiworld)
+                self.collect_all_but(level_item(story, story.levels), state)
+                self.assertFalse(self.multiworld.can_beat_game(state))
+                state.collect(self.get_item_by_name(level_item(story, story.levels)))
+                self.assertTrue(self.multiworld.can_beat_game(state))
+
+
+class TestGokuGoal(DbzSw2TestBase):
+    options = {"goal": "goku_story"}
+
+    def test_goal_needs_only_goku(self) -> None:
+        self.collect_all_but([level_item(FRIEZA, FRIEZA.levels), level_item(GOKU, GOKU.levels)])
         self.assertBeatable(False)
         self.collect_by_name(level_item(GOKU, GOKU.levels))
         self.assertBeatable(True)

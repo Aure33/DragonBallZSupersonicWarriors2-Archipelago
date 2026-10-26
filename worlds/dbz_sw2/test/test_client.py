@@ -1,8 +1,10 @@
 import unittest
 
 from .. import ram
-from ..client import first_open_cell, level_corrections, received_levels, won_locations
-from ..data import GOKU
+from ..client import (apply_corrections, character_masks, first_open_cell, goal_reached, level_corrections,
+                      map_flag_corrections, received_levels, won_locations)
+from ..data import CHARACTER_BITS, GOKU, STORIES
+from ..options import Goal
 from ..items import ITEM_NAME_TO_ID, level_item
 from ..locations import LOCATION_NAME_TO_ID, level_location
 
@@ -36,3 +38,47 @@ class TestClient(unittest.TestCase):
         state[4 + 9] = ram.LEVEL_OPEN  # level 10, cell 12 (seen in game)
         self.assertEqual(12, first_open_cell(bytes(state), GOKU))
         self.assertIsNone(first_open_cell(record(5, 5), GOKU))
+
+
+class TestMapOnScreen(unittest.TestCase):
+    # Flags of the Goku map seen in game with only level 1 open: links in the low bits, CELL_REACHABLE on cell 0.
+    FLAGS = bytes([0x12, 0x02, 0, 0x0A, 0x06, 0x09, 0x0F, 0x0E, 0x0D, 0x07, 0, 0x03, 0x03, 0, 0x03, 0, 0x01, 0x01, 0,
+                   0x01])
+
+    def test_nothing_to_do_when_the_map_matches(self) -> None:
+        self.assertEqual({}, map_flag_corrections(record(3), GOKU, self.FLAGS))
+
+    def test_level_opened_by_the_game_on_screen_is_out_of_reach(self) -> None:
+        flags = bytearray(self.FLAGS)
+        flags[5] |= ram.CELL_REACHABLE  # level 2, opened by the game after the win of level 1
+        self.assertEqual({5: 0x09}, map_flag_corrections(record(5), GOKU, bytes(flags)))
+
+    def test_received_level_is_in_reach(self) -> None:
+        corrected = apply_corrections(record(5), {10: ram.LEVEL_OPEN})
+        self.assertEqual({12: 0x13}, map_flag_corrections(corrected, GOKU, self.FLAGS))
+
+
+class TestCharacters(unittest.TestCase):
+    FRIEZA_BIT = 1 << CHARACTER_BITS["Frieza"]
+    BARDOCK_BIT = 1 << CHARACTER_BITS["Bardock"]
+
+    def test_character_unlocked_by_the_game_is_locked_again(self) -> None:
+        self.assertEqual((0, 0), character_masks(self.FRIEZA_BIT, self.FRIEZA_BIT, []))
+
+    def test_received_character_is_unlocked_and_new(self) -> None:
+        received = [ITEM_NAME_TO_ID["Frieza"]]
+        self.assertEqual((self.FRIEZA_BIT, self.FRIEZA_BIT), character_masks(0, 0, received))
+        self.assertEqual((self.FRIEZA_BIT, 0), character_masks(self.FRIEZA_BIT, 0, received))
+
+    def test_other_characters_are_left_to_the_game(self) -> None:
+        self.assertEqual((self.BARDOCK_BIT, self.BARDOCK_BIT), character_masks(self.BARDOCK_BIT, self.BARDOCK_BIT, []))
+
+
+class TestGoal(unittest.TestCase):
+    def test_goal(self) -> None:
+        won = {story.name: bytes([0] * 4 + [ram.LEVEL_WON] * 20) for story in STORIES}
+        self.assertTrue(goal_reached(won, Goal.option_all_stories))
+        not_goku = won | {"Goku": record(5)}
+        self.assertFalse(goal_reached(not_goku, Goal.option_all_stories))
+        self.assertFalse(goal_reached(not_goku, Goal.option_goku_story))
+        self.assertTrue(goal_reached(won | {"Gohan": bytes(24)}, Goal.option_goku_story))

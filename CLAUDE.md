@@ -35,6 +35,19 @@ sur le modèle du world *Attack of the Saiyans* (`~/Coding/ArchipelagoRom/Dragon
     accepté) : demander avant de le fermer.
   - Suite : autres histoires (tables de cases à décoder), personnages en objets (bits de 0x1DC), mode Maximum.
 
+- 2026-10-26 : **world 0.2.0 (15 histoires)** : 155 lieux, 140 objets de niveaux + 10 personnages qui font apparaître
+  les 8 histoires cachées (Cell et Bou : l'un ou l'autre de leurs deux personnages) ; les 18 autres personnages restent
+  au jeu. Option `goal` (`all_stories` par défaut, `goku_story`). Données : `research/scripts/extract_story_data.py`
+  → `research/story_data.md` (cases des 155 niveaux, 76 techniques). Vérifié en jeu (seed + APQuest) : bit de Cell
+  posé par le jeu refermé, Bardock laissé ; Freezer reçu → son histoire ; niveau 1 gagné → check ; le niveau 2 ouvert
+  par le jeu reste inatteignable sur la carte affichée ; curseur placé sur le niveau 3 reçu au retour du combat.
+  - Pièges : la carte affichée garde sa copie des niveaux jouables (bit 0x10 des cases, `0x0DE514`) ; `0x0DE300` et
+    `0x0E1AB1` ne disent pas si une carte est affichée (après un combat) → `0x0DE500` = 0xFF.
+  - Seeds : quasi tout est progression (150 objets / 155 lieux) ; avec un joueur en accessibilité `minimal` et
+    plusieurs joueurs SW2, ~13 % des seeds échouaient au remplissage → le world impose l'accessibilité `full` (100/100 seeds).
+    Piste pour plus de lieux : les 76 techniques (il faut
+    d'abord comprendre quand jouent les scènes « et si… » 12xxx/13xxx et les fins 20xxx, où s'apprennent 60 d'entre elles).
+
 ## Environnement
 | Élément | Emplacement |
 |---|---|
@@ -46,6 +59,7 @@ sur le modèle du world *Attack of the Saiyans* (`~/Coding/ArchipelagoRom/Dragon
 
 Lancer BizHawk pour la recherche (demander avant de fermer un BizHawk de l'utilisateur) :
 `EmuHawk.exe --lua=C:\Users\Aurelien\Desktop\archipelago\sw2_research\remote.lua C:\Users\Aurelien\Desktop\archipelago\sw2_research\sw2_research.nds`
+(pour un essai réel avec le connecteur aussi : `--lua=…\sw2_research\test_session.luases`).
 puis `python3 research/scripts/remote.py "shot ecran" "read 0DD5B4 16"` (captures dans `sw2_research\remote\`).
 Fermer avec `taskkill /F` : rien n'est écrit dans la sauvegarde.
 

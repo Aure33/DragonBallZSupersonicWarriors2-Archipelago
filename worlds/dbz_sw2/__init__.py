@@ -1,12 +1,14 @@
+import logging
 import os
-from typing import ClassVar
+from typing import Any, ClassVar
 
 from BaseClasses import Tutorial
-from Options import PerGameCommonOptions
+from Options import Accessibility
 from worlds.AutoWorld import WebWorld, World
 
 from . import client as client  # importing the module registers the BizHawk client
 from . import items, locations
+from .options import DbzSw2Options
 from .rom import DbzSw2ProcedurePatch, DbzSw2Settings
 
 
@@ -33,12 +35,20 @@ class DbzSw2World(World):
 
     game = items.GAME_NAME
     web = DbzSw2WebWorld()
-    options_dataclass = PerGameCommonOptions
+    options_dataclass = DbzSw2Options
+    options: DbzSw2Options
     settings_key = "dbz_sw2_settings"
     settings: ClassVar[DbzSw2Settings]
 
     item_name_to_id = items.ITEM_NAME_TO_ID
     location_name_to_id = locations.LOCATION_NAME_TO_ID
+
+    def generate_early(self) -> None:
+        # Nearly every item opens a location: with minimal accessibility, the fill can run out of room (seen with two
+        # players of this game). Full accessibility costs nothing here.
+        if self.options.accessibility != Accessibility.option_full:
+            logging.warning(f"{self.player_name}: Dragon Ball Z - Supersonic Warriors 2 uses full accessibility.")
+            self.options.accessibility.value = Accessibility.option_full
 
     def create_regions(self) -> None:
         locations.create_all_locations(self)
@@ -54,6 +64,9 @@ class DbzSw2World(World):
 
     def get_filler_item_name(self) -> str:
         return items.FILLER_ITEM
+
+    def fill_slot_data(self) -> dict[str, Any]:
+        return {"goal": self.options.goal.value}
 
     def generate_output(self, output_directory: str) -> None:
         # The patch holds no change to the game: opening it lets the BizHawk Client start BizHawk with the ROM.

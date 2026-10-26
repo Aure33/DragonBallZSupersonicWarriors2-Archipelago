@@ -5,8 +5,9 @@ from typing import TYPE_CHECKING
 from BaseClasses import Location, Region
 from worlds.generic.Rules import set_rule
 
-from .data import STORIES, Story
+from .data import GOKU, STORIES, Story
 from .items import GAME_NAME, level_item
+from .options import Goal
 
 if TYPE_CHECKING:
     from . import DbzSw2World
@@ -28,6 +29,11 @@ LEVEL_LOCATIONS: dict[int, tuple[Story, int]] = {level_location_id(story, level)
 """Location ID -> (story, level), for the client."""
 
 
+def goal_stories(goal: int) -> tuple[Story, ...]:
+    """Stories whose last level must be won, for the value of the Goal option."""
+    return (GOKU,) if goal == Goal.option_goku_story else STORIES
+
+
 class DbzSw2Location(Location):
     game = GAME_NAME
 
@@ -43,11 +49,15 @@ def create_all_locations(world: DbzSw2World) -> None:
 
 
 def set_all_rules(world: DbzSw2World) -> None:
-    # A level is played once it is open: level 1 always is, the others when their item is received.
+    # A level is played once it is open (level 1 always is, the others when their item is received) and its story
+    # shows on the story wheel (from the start, or once one of its characters is received).
     for story in STORIES:
-        for level in range(2, story.levels + 1):
+        for level in range(1, story.levels + 1):
+            items = [level_item(story, level)] if level > 1 else []
             set_rule(world.get_location(level_location(story, level)),
-                     lambda state, item=level_item(story, level): state.has(item, world.player))
-    goal = STORIES[0]
+                     lambda state, items=items, characters=story.characters: (
+                         state.has_all(items, world.player)
+                         and (not characters or state.has_any(characters, world.player))))
+    goal = [level_location(story, story.levels) for story in goal_stories(world.options.goal.value)]
     world.multiworld.completion_condition[world.player] = (
-        lambda state: state.can_reach_location(level_location(goal, goal.levels), world.player))
+        lambda state: all(state.can_reach_location(location, world.player) for location in goal))
