@@ -72,7 +72,7 @@ STORIES: tuple[Story, ...] = (
 GOKU = STORIES[0]
 
 STORY_CHARACTERS: tuple[str, ...] = tuple(name for story in STORIES for name in story.characters)
-"""Characters that open a story: they are items, the other characters unlock as in the game."""
+"""Characters that open a story (all characters are items; these ones are progression)."""
 
 
 class Technique(NamedTuple):
@@ -89,3 +89,23 @@ STORY_TECHNIQUES: tuple[Technique, ...] = tuple(Technique(STORIES[record], bit, 
                                                for record, bit, name, level in TECHNIQUES)
 """72 of the 76 techniques: the 4 others are learned in "what if" scenes, which only play when a condition of the
 fight is met (not known yet)."""
+
+
+class Rank(NamedTuple):
+    """A difficulty of Maximum mode: a map of MAXIMUM_LEVELS levels."""
+
+    name: str
+    index: int
+    """0 Novice, 1 Hard, 2 Mania: index of its progress byte in the save, and value of ram.MAXIMUM_RANK on its map."""
+    cells: tuple[int, ...]
+    """Map cell (row * 5 + column) of each level, level 1 first."""
+
+
+MAXIMUM_LEVELS = 20
+RANKS: tuple[Rank, ...] = (
+    Rank("Novice", 0, (0, 5, 10, 15, 16, 11, 6, 1, 2, 7, 12, 17, 18, 13, 8, 3, 4, 9, 14, 19)),
+    Rank("Hard", 1, (0, 1, 2, 3, 4, 9, 8, 7, 6, 5, 10, 11, 12, 13, 14, 19, 18, 17, 16, 15)),
+    Rank("Mania", 2, (0, 1, 2, 3, 4, 9, 14, 19, 18, 17, 16, 15, 10, 5, 6, 7, 8, 13, 12, 11)),
+)
+"""Novice and Hard cells from romdata/scene/maptables.bin (max_maptable_a/b.tbl), Mania cells read on screen (the
+"LEVEL n" label of each cell): research/story_data.md."""

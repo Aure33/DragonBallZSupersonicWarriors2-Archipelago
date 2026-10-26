@@ -77,6 +77,18 @@ def scene_commands(script: bytes, opcode: bytes) -> list[tuple[int, int]]:
     return found
 
 
+MAXIMUM_LEVEL = re.compile(rb"[\x80-\x8f]\x00\x04.\x01..(.)", re.S)
+
+
+def maximum_cells(table: bytes) -> tuple[int, ...] | None:
+    """Case de chaque niveau d'une carte du Maximum : chaque case finit par un bloc de 5 octets (… niveau), dans l'ordre
+    des cases. Le format de la table Mania (max_maptable_c) est différent : None (relevé à l'écran, voir data.py)."""
+    levels = [match.group(1)[0] for match in MAXIMUM_LEVEL.finditer(table)]
+    if sorted(levels) != list(range(1, 21)):
+        return None
+    return tuple(levels.index(level) for level in range(1, 21))
+
+
 def techniques(script: bytes, record: int) -> dict[int, tuple[str, str, int, int | None]]:
     """Bit -> (nom, genre, scène, niveau dont elle dépend ou None si scène « et si… »)."""
     labels = scene_commands(script, b"\x4f\x04")
@@ -117,6 +129,12 @@ def main() -> None:
         cells = level_cells(tables[f"story_maptable_{code}.tbl"])
         doc.append(f"| {record} | `{code}` | {len(cells)} | {', '.join(map(str, cells))} |")
         found[record] = techniques(ndspy.lz10.decompress(scripts[f"script_en_{code}.bin"]), record)
+    doc += ["\n## Mode Maximum : case de chaque niveau (niveau 1 d'abord)\n"]
+    for rank, letter in (("Novice", "a"), ("Hard", "b"), ("Mania", "c")):
+        cells = maximum_cells(tables[f"max_maptable_{letter}.tbl"])
+        doc.append(f"- {rank} (`max_maptable_{letter}.tbl`) : " + (", ".join(map(str, cells)) if cells else
+                   "format non décodé ; relevé à l'écran (« LEVEL n » sous le curseur) : "
+                   "0, 1, 2, 3, 4, 9, 14, 19, 18, 17, 16, 15, 10, 5, 6, 7, 8, 13, 12, 11"))
     doc += ["\n## Techniques (bit du masque de la fiche, à +0x00)\n",
             "Niveau : celui qu'il faut lancer (scène 10xxx) ou gagner (11xxx, 20xxx) ; « — » : scène « et si… ».\n",
             "| Code | Bit | Technique | Genre | Scène | Niveau |", "|---|---|---|---|---|---|"]

@@ -52,8 +52,16 @@ sur le modèle du world *Attack of the Saiyans* (`~/Coding/ArchipelagoRom/Dragon
   combat du niveau 1 de Goku), en le gagnant (11xxx) ou dans la fin qui le suit (20xxx, sauts sans condition) : règle
   = niveau jouable. 4 techniques des scènes « et si… » (12xxx/13xxx, condition de combat non décodée : variables
   `46 0C 12..15`) laissées de côté. 150/150 seeds sans imposer `full` (contrainte retirée). Essai réel réussi.
-  - Non vérifié : SKIP d'une scène (l'écran tactile ne répond pas à la télécommande, ordre `drag` ajouté sans effet).
-  - Suite : mode Maximum (60 lieux, niveaux et difficultés en objets), les 18 autres personnages en objets.
+  - SKIP d'une scène donne bien la technique (vérifié par l'utilisateur) ; l'écran tactile ne répond pas à la
+    télécommande (ordre `drag` ajouté sans effet).
+
+- 2026-10-26 : **world 0.4.0 (mode Maximum)** : +60 lieux « Maximum <Rang> - Level N Cleared » (287 lieux) ; objets
+  « Maximum Mode » (mode + Novice), « Maximum Hard Rank », « Maximum Mania Rank », niveaux 2 à 20 de chaque rang, et
+  les 28 personnages (18 « useful »). Option `goal: maximum_mania`. Client : bit du mode, rangs du choix de rang
+  (`0x1284E0`), cases atteignables sur la carte, progression du rang = niveau sous le curseur − 1 pour qu'il soit la
+  frontière, et un lieu quand la progression monte de un. Essai réel réussi : Maximum apparu, Hard choisissable sans
+  avoir fini Novice, niveau 1 puis niveau 10 Novice gagnés → lieux envoyés, curseur placé, cases non reçues
+  inatteignables. 150/150 seeds.
 
 ## Environnement
 | Élément | Emplacement |

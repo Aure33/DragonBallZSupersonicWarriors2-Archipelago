@@ -1,11 +1,12 @@
 import unittest
 
 from .. import ram
-from ..client import (apply_corrections, character_masks, first_open_cell, goal_reached, level_corrections,
-                      map_flag_corrections, received_levels, won_locations)
-from ..data import CHARACTER_BITS, GOKU, STORIES
+from ..client import (apply_corrections, character_masks, course_ranks, first_open_cell, goal_reached,
+                      level_corrections, map_flag_corrections, maximum_playable, maximum_target, maximum_won_level,
+                      reachable_corrections, received_levels, won_locations)
+from ..data import CHARACTER_BITS, GOKU, RANKS, STORIES
+from ..items import ITEM_NAME_TO_ID, MAXIMUM_MODE, level_item
 from ..options import Goal
-from ..items import ITEM_NAME_TO_ID, level_item
 from ..locations import LOCATION_NAME_TO_ID, level_location
 
 
@@ -76,15 +77,51 @@ class TestCharacters(unittest.TestCase):
         self.assertEqual((self.FRIEZA_BIT, self.FRIEZA_BIT), character_masks(0, 0, received))
         self.assertEqual((self.FRIEZA_BIT, 0), character_masks(self.FRIEZA_BIT, 0, received))
 
-    def test_other_characters_are_left_to_the_game(self) -> None:
-        self.assertEqual((self.BARDOCK_BIT, self.BARDOCK_BIT), character_masks(self.BARDOCK_BIT, self.BARDOCK_BIT, []))
+    def test_every_character_is_an_item(self) -> None:
+        self.assertEqual((0, 0), character_masks(self.BARDOCK_BIT, self.BARDOCK_BIT, []))
+        self.assertEqual((self.BARDOCK_BIT, self.BARDOCK_BIT), character_masks(0, 0, [ITEM_NAME_TO_ID["Bardock"]]))
 
 
 class TestGoal(unittest.TestCase):
     def test_goal(self) -> None:
-        won = {story.name: bytes([0] * 4 + [ram.LEVEL_WON] * 20) for story in STORIES}
-        self.assertTrue(goal_reached(won, Goal.option_all_stories))
-        not_goku = won | {"Goku": record(5)}
-        self.assertFalse(goal_reached(not_goku, Goal.option_all_stories))
-        self.assertFalse(goal_reached(not_goku, Goal.option_goku_story))
-        self.assertTrue(goal_reached(won | {"Gohan": bytes(24)}, Goal.option_goku_story))
+        last_levels = {LOCATION_NAME_TO_ID[level_location(story, story.levels)] for story in STORIES}
+        goku_last = LOCATION_NAME_TO_ID[level_location(GOKU, GOKU.levels)]
+        mania_last = LOCATION_NAME_TO_ID["Maximum Mania - Level 20 Cleared"]
+        self.assertTrue(goal_reached(Goal.option_all_stories, last_levels))
+        self.assertFalse(goal_reached(Goal.option_all_stories, last_levels - {goku_last}))
+        self.assertTrue(goal_reached(Goal.option_goku_story, {goku_last}))
+        self.assertFalse(goal_reached(Goal.option_maximum_mania, last_levels))
+        self.assertTrue(goal_reached(Goal.option_maximum_mania, {mania_last}))
+
+
+class TestMaximum(unittest.TestCase):
+    NOVICE, HARD = RANKS[0], RANKS[1]
+
+    def ids(self, *names: str) -> list[int]:
+        return [ITEM_NAME_TO_ID[name] for name in names]
+
+    def test_levels_need_the_mode_and_the_rank(self) -> None:
+        self.assertEqual(set(), maximum_playable(self.NOVICE, self.ids("Maximum Novice - Level 10")))
+        received = self.ids(MAXIMUM_MODE, "Maximum Novice - Level 10", "Maximum Hard - Level 3")
+        self.assertEqual({1, 10}, maximum_playable(self.NOVICE, received))
+        self.assertEqual(set(), maximum_playable(self.HARD, received))
+        self.assertEqual({1, 3}, maximum_playable(self.HARD, received + self.ids("Maximum Hard Rank")))
+
+    def test_a_win_adds_one_to_the_progress_written(self) -> None:
+        self.assertEqual(10, maximum_won_level(10, 9))  # seen in game: level 10 won with the progress at 9
+        self.assertIsNone(maximum_won_level(9, 9))
+        self.assertIsNone(maximum_won_level(10, None))
+        self.assertIsNone(maximum_won_level(15, 9))
+
+    def test_ranks_offered_on_the_rank_choice(self) -> None:
+        self.assertEqual(bytes([0, 0]), course_ranks(self.ids(MAXIMUM_MODE)))
+        self.assertEqual(bytes([0, 0xFF]), course_ranks(self.ids("Maximum Mania Rank")))
+
+    def test_cursor_goes_to_the_first_level_not_won(self) -> None:
+        level_1 = LOCATION_NAME_TO_ID["Maximum Novice - Level 1 Cleared"]
+        self.assertEqual(7, maximum_target(self.NOVICE, {1, 10}, {level_1}))  # level 10: cell 7, seen in game
+        self.assertIsNone(maximum_target(self.NOVICE, {1}, {level_1}))
+
+    def test_reachable_cells(self) -> None:
+        flags = bytes([0x12] + [0x0A] * 19)
+        self.assertEqual({0: 0x02, 7: 0x1A}, reachable_corrections(self.NOVICE.cells, {10}, flags))

@@ -51,3 +51,28 @@ CHARACTERS = SAVE_IMAGE + 0x1DC
 wheel once one of its characters is unlocked."""
 NEW_CHARACTERS = SAVE_IMAGE + 0x1E0
 """u32: same bits, set together with CHARACTERS when the game unlocks a character (its "new" mark)."""
+
+MODE_UNLOCKS = SAVE_IMAGE + 0x1F2
+"""Byte of the save's unlock flags holding MAXIMUM_MODE_BIT."""
+MAXIMUM_MODE_BIT = 0x10
+"""Maximum mode shows on the mode menu (instead of "???")."""
+MAXIMUM_PROGRESS = SAVE_IMAGE + 0x1E4
+"""One byte per rank (Novice, Hard, Mania): levels cleared. Winning the level just after them (the "frontier") adds
+one; the map built when it shows lets the cursor reach the levels up to the frontier."""
+MAXIMUM_MAP_SHOWN = 0x0DE55C
+"""MAXIMUM_MAP_SHOWN_VALUE while a Maximum map is on screen, 0 elsewhere (fights included)."""
+MAXIMUM_MAP_SHOWN_VALUE = 0xFF
+MAXIMUM_RANK = 0x0DE558
+"""Rank of the Maximum map on screen (0 Novice, 1 Hard, 2 Mania)."""
+MAXIMUM_CURSOR = 0x0DE56C
+"""Cell of the Maximum map cursor; writing it moves the cursor (and the "LEVEL n" label), and A starts that level."""
+MAXIMUM_CELLS = 0x0DE588
+"""u32: DS address of the cells of the Maximum map on screen, same layout as MAP_CELLS (CELL_REACHABLE included)."""
+COURSE_SELECT_SHOWN = 0x0DE59C
+"""COURSE_SELECT_SHOWN_VALUE while the rank choice of Maximum mode is on screen."""
+COURSE_SELECT_SHOWN_VALUE = 0xFF
+COURSE_RANKS = 0x1284E0
+"""On the rank choice: its cursor (0 to 2), then one byte per rank, 0xFF if it can be chosen (Novice, Hard, Mania).
+Set from the progress when the screen opens, read when a rank is chosen. It sits in a screen object (same address in
+every test, also when coming back from a map): the client checks this layout before writing."""
+RANK_AVAILABLE = 0xFF

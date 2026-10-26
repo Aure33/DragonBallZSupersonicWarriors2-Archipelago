@@ -21,6 +21,12 @@ Case = ligne × 5 + colonne sur la carte de l'histoire. Scènes : 10000 + n avan
 | 13 | `col` | 11 | 0, 5, 6, 7, 10, 11, 12, 1, 2, 3, 4 |
 | 14 | `brl` | 11 | 5, 6, 7, 8, 9, 0, 1, 2, 12, 17, 18 |
 
+## Mode Maximum : case de chaque niveau (niveau 1 d'abord)
+
+- Novice (`max_maptable_a.tbl`) : 0, 5, 10, 15, 16, 11, 6, 1, 2, 7, 12, 17, 18, 13, 8, 3, 4, 9, 14, 19
+- Hard (`max_maptable_b.tbl`) : 0, 1, 2, 3, 4, 9, 8, 7, 6, 5, 10, 11, 12, 13, 14, 19, 18, 17, 16, 15
+- Mania (`max_maptable_c.tbl`) : format non décodé ; relevé à l'écran (« LEVEL n » sous le curseur) : 0, 1, 2, 3, 4, 9, 14, 19, 18, 17, 16, 15, 10, 5, 6, 7, 8, 13, 12, 11
+
 ## Techniques (bit du masque de la fiche, à +0x00)
 
 Niveau : celui qu'il faut lancer (scène 10xxx) ou gagner (11xxx, 20xxx) ; « — » : scène « et si… ».

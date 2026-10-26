@@ -69,6 +69,28 @@ class TestStories(DbzSw2TestBase):
                 self.assertTrue(self.multiworld.can_beat_game(state))
 
 
+class TestMaximum(DbzSw2TestBase):
+    def test_a_maximum_level_needs_the_mode_its_rank_and_its_item(self) -> None:
+        self.assertFalse(self.can_reach_location("Maximum Hard - Level 1 Cleared"))
+        self.collect_by_name("Maximum Hard Rank")
+        self.assertFalse(self.can_reach_location("Maximum Hard - Level 1 Cleared"))
+        self.collect_by_name("Maximum Mode")
+        self.assertTrue(self.can_reach_location("Maximum Hard - Level 1 Cleared"))
+        self.assertFalse(self.can_reach_location("Maximum Hard - Level 10 Cleared"))
+        self.collect_by_name("Maximum Hard - Level 10")
+        self.assertTrue(self.can_reach_location("Maximum Hard - Level 10 Cleared"))
+
+
+class TestManiaGoal(DbzSw2TestBase):
+    options = {"goal": "maximum_mania"}
+
+    def test_goal_is_the_last_mania_level(self) -> None:
+        self.collect_all_but("Maximum Mania - Level 20")
+        self.assertBeatable(False)
+        self.collect_by_name("Maximum Mania - Level 20")
+        self.assertBeatable(True)
+
+
 class TestGokuGoal(DbzSw2TestBase):
     options = {"goal": "goku_story"}
 

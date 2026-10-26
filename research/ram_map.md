@@ -109,3 +109,23 @@ les octets au-delà valent 5). Vérifié en jeu sur les cartes de Goku et de Fre
 | Chronomètre (u16) | `0x101B3C` | 🟡 | Suit l'affichage (1690, 1667, 1649…) |
 | PV / PV max (u16 + u16) du 1er combattant du joueur | `0x107812` | 🟡 | Goku 13000 max, tombe à 0 au K.O. |
 | PV / PV max des adversaires | `0x1080FA`, `0x1083D2` | 🟡 | 1 écrit → barre presque vide, adversaire K.O. au coup suivant. Les adversaires suivants d'une équipe ne sont pas toujours là : ne pas écrire à l'aveugle (une écriture a figé le jeu) |
+
+## Mode Maximum (2026-10-26, ✅ = vérifié en jeu)
+
+Ordre des écrans : menu → choix de l'équipe (Dragon Power) → choix du rang (Novice / Hard / Mania) → carte de 20
+niveaux → combat → carte.
+
+| Élément | Adresse | Statut | Comment trouvé |
+|---|---|---|---|
+| **Carte du Maximum affichée** : 0xFF, sinon 0 (combats compris) | `0x0DE55C` | ✅ | Cartes Novice, Hard, Mania ; 0 sur les autres écrans |
+| Rang de la carte affichée (0 Novice, 1 Hard, 2 Mania) | `0x0DE558` | ✅ | Les trois cartes |
+| Case du curseur ; l'écrire déplace le curseur et l'étiquette « LEVEL n », A lance ce niveau | `0x0DE56C` | ✅ | Niveau 10 lancé depuis une carte toute fermée |
+| Cases de la carte affichée (u32, adresse DS) : même format que la carte d'histoire, bit `0x10` = le curseur peut y aller | `0x0DE588` | ✅ | 10 cases à `0x10` avec 9 niveaux franchis ; écrit en direct, le curseur suit |
+| **Choix du rang affiché** : 0xFF | `0x0DE59C` | ✅ | 0 ailleurs |
+| Choix du rang : curseur (0 à 2) puis un octet par rang, 0xFF = choisissable | `0x1284E0` | ✅ | Objet d'écran (même adresse dans tous les essais, aussi en revenant de la carte) ; rempli à l'ouverture d'après la progression (Hard si Novice = 20, Mania si Hard = 20), lu au choix : l'écrire en direct ouvre le rang |
+
+- La progression (`0x0DD798` + rang) ne monte que si l'on gagne le niveau juste après elle (la « frontière ») : 9 écrit,
+  niveau 10 gagné → 10. La carte est construite à son ouverture d'après la progression (pas relue ensuite).
+- Le menu des modes est construit à son ouverture : le bit du mode Maximum écrit pendant qu'il est affiché ne se voit
+  qu'en ressortant du menu.
+- Case de chaque niveau : [story_data.md](story_data.md) (Novice et Hard tirés de la ROM, Mania relevé à l'écran).

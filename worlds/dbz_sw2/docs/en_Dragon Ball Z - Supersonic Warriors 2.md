@@ -22,13 +22,22 @@ once one of its characters is received:
 | Cooler | Cooler |
 | Broly | Broly |
 
-The other characters unlock as in the original game.
+The other 18 characters are items too: they add fighters for Maximum mode teams and the other modes.
 
 A level received may not be linked to the levels already won: when its map shows, the cursor goes to it by itself.
 
+## Maximum mode
+
+Each of the 60 Maximum levels (20 per rank: Novice, Hard, Mania) sends a check when won. "Maximum Mode" shows the mode
+on the mode menu (leave the menu and come back if it was received while the menu was on screen) and opens the Novice
+rank; "Maximum Hard Rank" and "Maximum Mania Rank" open the other ranks. Level 1 of a rank is open with the rank, the
+others with their item ("Maximum Novice - Level 10"...): a level received can be played without the ones before it.
+When the map shows, the cursor goes to the first level received and not won yet.
+
 ## What is the goal?
 
-Set by the Goal option: win the last level (the one with the highest number) of every story, or only of Goku's story.
+Set by the Goal option: win the last level (the one with the highest number) of every story, only of Goku's story, or
+level 20 of Maximum mode's Mania rank.
 
 ## What does another world's item look like in this game?
 
@@ -36,9 +45,4 @@ Nothing changes on screen: the level you won is marked as won, and BizHawk shows
 
 ## Options
 
-- **Goal**: `all_stories` (default) or `goku_story`.
-
-## Known limits
-
-- Skipping a scene with SKIP may skip the technique it teaches (not checked yet): if a technique check does not come,
-  play the level again without skipping.
+- **Goal**: `all_stories` (default), `goku_story` or `maximum_mania`.

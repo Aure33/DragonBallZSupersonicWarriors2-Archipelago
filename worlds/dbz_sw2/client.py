@@ -9,9 +9,12 @@ import worlds._bizhawk as bizhawk
 from worlds._bizhawk.client import BizHawkClient
 
 from . import ram
-from .data import CHARACTER_BITS, STORIES, STORY_CHARACTERS, Story
-from .items import CHARACTER_ITEMS, GAME_NAME, ITEM_NAME_TO_ID, LEVEL_ITEMS
-from .locations import LEVEL_LOCATIONS, TECHNIQUE_LOCATIONS, goal_stories
+from .data import CHARACTER_BITS, RANKS, STORIES, Rank, Story
+from .items import (CHARACTER_ITEMS, GAME_NAME, ITEM_NAME_TO_ID, LEVEL_ITEMS, MAXIMUM_LEVEL_ITEMS, MAXIMUM_MODE,
+                    rank_item)
+from .locations import (LEVEL_LOCATIONS, LOCATION_NAME_TO_ID, TECHNIQUE_LOCATIONS, goal_locations,
+                        maximum_level_location_id)
+from .options import Goal
 from .rom import PATCH_FILE_ENDING
 
 if TYPE_CHECKING:
@@ -20,8 +23,8 @@ if TYPE_CHECKING:
 logger = logging.getLogger("Client")
 
 ITEM_NAMES = {ap_id: name for name, ap_id in ITEM_NAME_TO_ID.items()}
-ITEM_CHARACTERS = sum(1 << CHARACTER_BITS[character] for character in STORY_CHARACTERS)
-"""Character bits that come from items; the game keeps unlocking the other characters itself."""
+ITEM_CHARACTERS = sum(1 << bit for bit in CHARACTER_BITS.values())
+"""Character bits that come from items: all of them."""
 
 
 def record_address(story: Story) -> int:
@@ -83,8 +86,8 @@ def character_masks(unlocked: int, new: int, item_ids: Collection[int]) -> tuple
     return (unlocked & ~ITEM_CHARACTERS) | wanted, (new & ~removed) | added
 
 
-def goal_reached(records: dict[str, bytes], goal: int) -> bool:
-    return all(level_state(records[story.name], story.levels) == ram.LEVEL_WON for story in goal_stories(goal))
+def goal_reached(goal: int, checked: Collection[int]) -> bool:
+    return all(LOCATION_NAME_TO_ID[location] in checked for location in goal_locations(goal))
 
 
 def apply_corrections(record: bytes, corrections: dict[int, int]) -> bytes:
@@ -95,21 +98,57 @@ def apply_corrections(record: bytes, corrections: dict[int, int]) -> bytes:
     return bytes(states)
 
 
-def map_flag_corrections(record: bytes, story: Story, flags: bytes) -> dict[int, int]:
+def reachable_corrections(cells: tuple[int, ...], playable: Collection[int], flags: bytes) -> dict[int, int]:
     """Cell -> flag byte so that the cursor of the map on screen reaches the playable levels, and only them.
 
-    `flags` holds the flag byte of each cell of the map. After a win, the map on screen lets the cursor reach the
-    levels the game opened, even once the client has closed them again in the record.
+    `cells` holds the cell of each level, `flags` the flag byte of each cell of the map.
     """
     corrections = {}
-    for level, cell in enumerate(story.cells, start=1):
-        if level_state(record, level) in ram.PLAYABLE_STATES:
+    for level, cell in enumerate(cells, start=1):
+        if level in playable:
             wanted = flags[cell] | ram.CELL_REACHABLE
         else:
             wanted = flags[cell] & ~ram.CELL_REACHABLE
         if wanted != flags[cell]:
             corrections[cell] = wanted
     return corrections
+
+
+def map_flag_corrections(record: bytes, story: Story, flags: bytes) -> dict[int, int]:
+    """Flag corrections for a story map. After a win, the map on screen lets the cursor reach the levels the game
+    opened, even once the client has closed them again in the record."""
+    playable = {level for level in range(1, story.levels + 1) if level_state(record, level) in ram.PLAYABLE_STATES}
+    return reachable_corrections(story.cells, playable, flags)
+
+
+def maximum_playable(rank: Rank, item_ids: Collection[int]) -> set[int]:
+    """Levels of the rank that can be played: level 1 once the rank can be chosen, the others when received."""
+    names = {ITEM_NAMES[ap_id] for ap_id in item_ids if ap_id in ITEM_NAMES}
+    if not {MAXIMUM_MODE, rank_item(rank)} <= names:
+        return set()
+    received = [MAXIMUM_LEVEL_ITEMS[ap_id] for ap_id in item_ids if ap_id in MAXIMUM_LEVEL_ITEMS]
+    return {1} | {level for item_rank, level in received if item_rank == rank}
+
+
+def maximum_won_level(progress: int, written: int | None) -> int | None:
+    """Level won since the client wrote the rank's progress: the game adds one when the frontier level is won."""
+    if written is not None and progress == written + 1:
+        return progress
+    return None
+
+
+def course_ranks(item_ids: Collection[int]) -> bytes:
+    """Bytes for Hard and Mania on the rank choice: chosen when their item is received."""
+    names = {ITEM_NAMES[ap_id] for ap_id in item_ids if ap_id in ITEM_NAMES}
+    return bytes(ram.RANK_AVAILABLE if rank_item(rank) in names else 0 for rank in RANKS[1:])
+
+
+def maximum_target(rank: Rank, playable: Collection[int], checked: Collection[int]) -> int | None:
+    """Cell of the first playable level of the rank not won yet, where the cursor goes when the map shows."""
+    for level in sorted(playable):
+        if maximum_level_location_id(rank, level) not in checked:
+            return rank.cells[level - 1]
+    return None
 
 
 def first_open_cell(record: bytes, story: Story) -> int | None:
@@ -130,6 +169,10 @@ class DbzSw2Client(BizHawkClient):
         self.cursor_pending = False
         """The story map just showed: the cursor goes to the first open level once the game has set it up."""
         self.was_on_story_map = False
+        self.maximum_cursor_pending = False
+        self.was_on_maximum_map = False
+        self.written_progress: list[int | None] = [None] * len(RANKS)
+        """Progress of each rank last written by the client: one more means its frontier level was won."""
         self.announced: int | None = None
 
     async def validate_rom(self, ctx: BizHawkClientContext) -> bool:
@@ -165,11 +208,13 @@ class DbzSw2Client(BizHawkClient):
             if new_checks:
                 ctx.locations_checked |= new_checks
                 await ctx.check_locations(new_checks)
-            if not ctx.finished_game and ctx.slot_data is not None and goal_reached(records, ctx.slot_data["goal"]):
+            item_ids = [item.item for item in ctx.items_received]
+            await self.maximum_mode(ctx, item_ids)
+            if (not ctx.finished_game and ctx.slot_data is not None
+                    and goal_reached(ctx.slot_data["goal"], ctx.locations_checked)):
                 await ctx.send_msgs([{"cmd": "StatusUpdate", "status": ClientStatus.CLIENT_GOAL}])
                 ctx.finished_game = True
 
-            item_ids = [item.item for item in ctx.items_received]
             received = received_levels(item_ids)
             for story in STORIES:
                 corrections = level_corrections(records[story.name], story, received)
@@ -196,6 +241,84 @@ class DbzSw2Client(BizHawkClient):
             await self.announce_items(ctx)
         except bizhawk.RequestFailedError:
             pass
+
+    async def maximum_mode(self, ctx: BizHawkClientContext, item_ids: list[int]) -> None:
+        """Maximum mode: open it with its item, let the rank choice offer the ranks received, let the cursor reach the
+        levels received, and check a level when its win adds one to the progress the client wrote."""
+        unlocks, progress, map_shown, rank_index, cursor, cells, course_shown = await bizhawk.read(ctx.bizhawk_ctx, [
+            (ram.MODE_UNLOCKS, 1, ram.MAIN_RAM), (ram.MAXIMUM_PROGRESS, len(RANKS), ram.MAIN_RAM),
+            (ram.MAXIMUM_MAP_SHOWN, 1, ram.MAIN_RAM), (ram.MAXIMUM_RANK, 1, ram.MAIN_RAM),
+            (ram.MAXIMUM_CURSOR, 1, ram.MAIN_RAM), (ram.MAXIMUM_CELLS, 4, ram.MAIN_RAM),
+            (ram.COURSE_SELECT_SHOWN, 1, ram.MAIN_RAM)])
+
+        received_mode = MAXIMUM_MODE in {ITEM_NAMES.get(ap_id) for ap_id in item_ids}
+        wanted_unlocks = unlocks[0] | ram.MAXIMUM_MODE_BIT if received_mode else unlocks[0] & ~ram.MAXIMUM_MODE_BIT
+        if wanted_unlocks != unlocks[0]:
+            await bizhawk.guarded_write(ctx.bizhawk_ctx, [(ram.MODE_UNLOCKS, [wanted_unlocks], ram.MAIN_RAM)],
+                                        [(ram.MODE_UNLOCKS, unlocks, ram.MAIN_RAM)])
+
+        won = set()
+        for rank in RANKS:
+            level = maximum_won_level(progress[rank.index], self.written_progress[rank.index])
+            if level is not None:
+                won.add(maximum_level_location_id(rank, level))
+            if progress[rank.index] != self.written_progress[rank.index]:
+                self.written_progress[rank.index] = None  # won (seen above), or a save loaded: written again on the map
+        new_checks = won & set(ctx.server_locations) - ctx.locations_checked
+        if new_checks:
+            ctx.locations_checked |= new_checks
+            await ctx.check_locations(new_checks)
+
+        if course_shown[0] == ram.COURSE_SELECT_SHOWN_VALUE:
+            ranks = (await bizhawk.read(ctx.bizhawk_ctx, [(ram.COURSE_RANKS, 1 + len(RANKS), ram.MAIN_RAM)]))[0]
+            wanted = course_ranks(item_ids)
+            signature = ranks[0] < len(RANKS) and ranks[1] == ram.RANK_AVAILABLE and set(ranks[2:]) <= {0, 0xFF}
+            if signature and ranks[2:] != wanted:
+                await bizhawk.guarded_write(
+                    ctx.bizhawk_ctx, [(ram.COURSE_RANKS + 2, wanted, ram.MAIN_RAM)],
+                    [(ram.COURSE_SELECT_SHOWN, course_shown, ram.MAIN_RAM), (ram.COURSE_RANKS, ranks, ram.MAIN_RAM)])
+
+        cells_address = int.from_bytes(cells, "little") - ram.DS_MAIN_RAM_START
+        on_map = (map_shown[0] == ram.MAXIMUM_MAP_SHOWN_VALUE and rank_index[0] < len(RANKS)
+                  and 0 < cells_address < ram.DS_MAIN_RAM_SIZE)
+        if on_map and not self.was_on_maximum_map:
+            self.maximum_cursor_pending = True
+        self.was_on_maximum_map = on_map
+        if not on_map:
+            self.maximum_cursor_pending = False
+            return
+        rank = RANKS[rank_index[0]]
+        playable = maximum_playable(rank, item_ids)
+        guard = [(ram.MAXIMUM_MAP_SHOWN, map_shown, ram.MAIN_RAM), (ram.MAXIMUM_RANK, rank_index, ram.MAIN_RAM),
+                 (ram.MAXIMUM_CELLS, cells, ram.MAIN_RAM)]
+        table = (await bizhawk.read(
+            ctx.bizhawk_ctx, [(cells_address, ram.MAP_CELL_COUNT * ram.MAP_CELL_SIZE, ram.MAIN_RAM)]))[0]
+        corrections = reachable_corrections(rank.cells, playable, table[ram.MAP_CELL_FLAGS_OFFSET::ram.MAP_CELL_SIZE])
+        if corrections:
+            flag_address = cells_address + ram.MAP_CELL_FLAGS_OFFSET
+            await bizhawk.guarded_write(
+                ctx.bizhawk_ctx,
+                [(flag_address + cell * ram.MAP_CELL_SIZE, [flag], ram.MAIN_RAM) for cell, flag in corrections.items()],
+                guard + [(cells_address, table, ram.MAIN_RAM)])
+
+        if self.maximum_cursor_pending:
+            target = maximum_target(rank, playable, ctx.locations_checked)
+            if target is None or target == cursor[0]:
+                self.maximum_cursor_pending = False
+            else:
+                await bizhawk.guarded_write(ctx.bizhawk_ctx, [(ram.MAXIMUM_CURSOR, [target], ram.MAIN_RAM)], guard)
+                return
+        # The level under the cursor becomes the frontier: winning it adds one to the progress.
+        if cursor[0] in rank.cells:
+            level = rank.cells.index(cursor[0]) + 1
+            if level in playable and progress[rank.index] != level - 1:
+                address = ram.MAXIMUM_PROGRESS + rank.index
+                if await bizhawk.guarded_write(ctx.bizhawk_ctx, [(address, [level - 1], ram.MAIN_RAM)],
+                                               guard + [(ram.MAXIMUM_CURSOR, cursor, ram.MAIN_RAM),
+                                                        (address, progress[rank.index:rank.index + 1], ram.MAIN_RAM)]):
+                    self.written_progress[rank.index] = level - 1
+            elif level in playable:
+                self.written_progress[rank.index] = level - 1
 
     async def correct_levels(
         self, ctx: BizHawkClientContext, story: Story, record: bytes, corrections: dict[int, int]

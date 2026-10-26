@@ -2,6 +2,7 @@
 seulement), puis s'arrête dès que le jeu a noté le niveau gagné (octet du niveau à 5 dans la fiche d'histoire).
 
     python3 research/scripts/play_level.py <adresse de l'octet du niveau, hexa>   (Goku, niveau n : 0DD62C + n)
+    python3 research/scripts/play_level.py <adresse, hexa> <valeur attendue>      (Maximum Novice, niveau n : 0DD798 n)
 """
 from __future__ import annotations
 
@@ -35,6 +36,7 @@ def level_state(address: int) -> int:
 
 def main() -> None:
     address = int(sys.argv[1], 16)
+    expected = int(sys.argv[2]) if len(sys.argv) > 2 else 5
     send(["press A 5", "wait 120"])
     for _ in range(40):  # scène d'avant-combat
         if in_fight():
@@ -44,7 +46,7 @@ def main() -> None:
     win_fight.main()
     send(["wait 300"])
     for _ in range(60):  # écran de victoire et scène d'après-combat
-        if level_state(address) == 5:
+        if level_state(address) == expected:
             print("niveau gagné")
             return
         send(["press A 4", "wait 40"])
