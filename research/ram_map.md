@@ -129,3 +129,27 @@ niveaux → combat → carte.
 - Le menu des modes est construit à son ouverture : le bit du mode Maximum écrit pendant qu'il est affiché ne se voit
   qu'en ressortant du menu.
 - Case de chaque niveau : [story_data.md](story_data.md) (Novice et Hard tirés de la ROM, Mania relevé à l'écran).
+
+## Interpréteur des scripts d'histoire et résultat du combat (2026-10-26, code ARM9 lu avec capstone)
+
+- Boucle de l'interpréteur : aiguillage sur la commande (`cmp r0, #0x53` à `0x02036A34`, table de 0x54 cas à
+  `0x02036A40`). Une commande = octet de commande, octet de taille, paramètres. Les adresses de saut sont relatives à
+  la première scène (`[script + 0x804]`).
+- `46 0C <cat> <val> <A u32> <B u32>` (fonction `0x02035434`) : si la condition est **fausse**, saut à A ; sinon on
+  continue (souvent un saut vers B ou un `52 04 <scène>`). Catégories :
+  - `0x0F` : bit `val` des personnages (`0x0DD790`) ; `0x10` : niveau `val` de l'histoire en cours ouvert (octet de la
+    fiche non nul ; `26 04 10 <n>` ouvre le niveau n) ; autre valeur (< 0x0F en pratique) : bit `val` du masque de
+    techniques de l'histoire en cours.
+  - `0x12` : `0x0DD5A4` == val ; `0x13` : bit `val` (0 à 4) du masque `0x0DD5A0` ; `0x14` : `0x0DD594` == val ;
+    `0x15` : `0x0DD598` == val ; `0x16` : val dans la liste `0x0DD57C` (3 u32) ; `0x17` : val dans `0x0DD588`.
+- Ces valeurs forment le **bloc de résultat du combat** `0x0DD564` (0x50 octets), copié en fin de combat
+  (`0x0201228C`) depuis `[0x020DE3A0] + 0x1BE20` :
+  - +0x00 équipe du joueur (3 n° de personnage, 0x26 = vide) ; +0x18 membres encore debout ; +0x24 membres K.O. ;
+  - +0x30 n° du combattant pointé par `+0x11D0` du moteur, +0x34 celui de `+0x11D4` (après le niveau 1 de Goku :
+    0 et 6, sans doute Goku et Vegeta) ; +0x38 nombre debout, +0x39 nombre K.O. ;
+  - +0x3C masque : 0x08 au départ (effacé si `combattant + 0x8D7` bit 1), 0x04 posé puis effacé si un combattant a
+    `+0x254` bit 0x200, 0x02 posé si un compteur u16 dépasse `+0x1BCA6`, 0x10 posé si une valeur du combattant ≥ 50
+    (sans doute ses PV en %). Après le niveau 1 de Goku (PV gardés au maximum) : 0x18.
+- Les scènes « et si… » en dépendent (`46 0C` puis `52 04 12xxx`) : Sangohan 12003 si `0x14` = 5, Gotrunks 12003 si
+  bit 0x02, Bou 12002 si bit 0x04, Dr Gero 13002 si `0x15` = 24. Leurs 4 techniques restent hors du world tant que
+  la liste des n° de personnages et le sens exact de chaque bit ne sont pas sûrs.
