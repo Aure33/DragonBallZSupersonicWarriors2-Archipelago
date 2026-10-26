@@ -22,6 +22,14 @@ class DbzSw2WebWorld(WebWorld):
             "setup/en",
             ["Aure33"],
         ),
+        Tutorial(
+            "Multiworld Setup Guide",
+            "Un guide pour jouer à Dragon Ball Z - Supersonic Warriors 2 avec Archipelago.",
+            "Français",
+            "setup_fr.md",
+            "setup/fr",
+            ["Aure33"],
+        ),
     ]
 
 
