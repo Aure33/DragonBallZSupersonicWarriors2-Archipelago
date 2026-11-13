@@ -74,7 +74,9 @@ sur le modèle du world *Attack of the Saiyans* (`~/Coding/ArchipelagoRom/Dragon
   n'y touche plus), **DeathLink** (étape du combat `0x0DD4C5`, PV à 0 écrits pendant le combat : `ram_map.md`).
   Vérifié : aucun blocage possible au départ (13 lieux en sphère 1, combattants de base toujours jouables) ; couper
   les techniques est impossible (215 lieux pour 228 objets). 300/300 seeds, essai réel de DeathLink réussi. Pas
-  encore tagué (prévu après la partie à plusieurs). Reste : 4 techniques « et si… », défilement L/R (proposé).
+  encore tagué (prévu après la partie à plusieurs). Défilement R / L sur la carte (boutons à `0x0DD4E0`, client toutes
+  les 0,05 s sur une carte ; un appui très bref peut être manqué). Les 4 techniques « et si… » restent de côté (choix de
+  l'utilisateur ; conditions décodées dans `ram_map.md`). Reste : partie à plusieurs, puis release v0.5.0.
 
 ## Environnement
 | Élément | Emplacement |

@@ -4,6 +4,7 @@
 
 - `stories_required` (1 to 15): with goal `all_stories`, finish only that many stories (any of them).
 - `maximum_mode` (default on): leave Maximum mode out (60 locations and its items fewer) for a shorter game.
+- On a story map, R / L move the cursor to the next / previous level received and not won yet.
 - DeathLink: a battle lost (story or Maximum) sends a death; a death received knocks out your team in the current
   battle, or in the next one.
 

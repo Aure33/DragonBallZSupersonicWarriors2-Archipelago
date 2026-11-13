@@ -88,3 +88,9 @@ PLAYER_FIGHTERS = 0x107812
 HP to every fighter during a battle makes the game show "KnockOut!! LOSE"."""
 FIGHTER_SLOT_SIZE = 0x2D8
 FIGHTER_SLOTS = 3
+
+HELD_KEYS = 0x0DD4E0
+"""Buttons held (u16, 1 = held, bits of the DS keypad): KEY_R 0x100, KEY_L 0x200. Found by memory photos with L, R
+and Up held on a story map; L and R do nothing on a story map in the game, the client uses them to move the cursor."""
+KEY_R = 0x100
+KEY_L = 0x200

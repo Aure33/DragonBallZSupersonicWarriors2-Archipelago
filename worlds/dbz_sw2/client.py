@@ -176,6 +176,21 @@ def first_open_cell(record: bytes, story: Story) -> int | None:
     return None
 
 
+def cycle_open_cell(record: bytes, story: Story, cursor: int, step: int) -> int | None:
+    """Cell of the next (step 1) or previous (step -1) open level not won yet after the cursor, going round."""
+    cells = [story.cells[level - 1] for level in range(1, story.levels + 1)
+             if level_state(record, level) == ram.LEVEL_OPEN]
+    if not cells:
+        return None
+    if cursor in cells:
+        return cells[(cells.index(cursor) + step) % len(cells)]
+    return cells[0] if step > 0 else cells[-1]
+
+
+def pressed(previous: int, held: int, key: int) -> bool:
+    return bool(held & key) and not previous & key
+
+
 class DbzSw2Client(BizHawkClient):
     game = GAME_NAME
     system = "NDS"
@@ -191,6 +206,7 @@ class DbzSw2Client(BizHawkClient):
         self.written_progress: list[int | None] = [None] * len(RANKS)
         """Progress of each rank last written by the client: one more means its frontier level was won."""
         self.announced: int | None = None
+        self.previous_keys = 0
         self.previous_phase: int | None = None
         self.previous_death_link = 0.0
         self.death_pending = False
@@ -216,9 +232,9 @@ class DbzSw2Client(BizHawkClient):
         try:
             reads = [(ram.SAVE_IMAGE, len(ram.SAVE_MAGIC), ram.MAIN_RAM), (ram.STORY_MAP_SHOWN, 1, ram.MAIN_RAM),
                      (ram.MAP_CELLS, 4, ram.MAIN_RAM), (ram.SHOWN_STORY, 1, ram.MAIN_RAM),
-                     (ram.CHARACTERS, 8, ram.MAIN_RAM)]
+                     (ram.CHARACTERS, 8, ram.MAIN_RAM), (ram.HELD_KEYS, 2, ram.MAIN_RAM)]
             reads += [(record_address(story), ram.STORY_RECORD_SIZE, ram.MAIN_RAM) for story in STORIES]
-            magic, map_shown, cells, shown_story, characters, *record_list = await bizhawk.read(
+            magic, map_shown, cells, shown_story, characters, keys, *record_list = await bizhawk.read(
                 ctx.bizhawk_ctx, reads)
             if magic != ram.SAVE_MAGIC:
                 return  # no save loaded yet
@@ -260,6 +276,11 @@ class DbzSw2Client(BizHawkClient):
                 await self.correct_map(ctx, story, records[story.name], cells_address, guard)
                 if self.cursor_pending:
                     self.cursor_pending = not await self.place_cursor(ctx, story, records[story.name], guard)
+                else:
+                    await self.cycle_cursor(ctx, story, records[story.name], int.from_bytes(keys, "little"), guard)
+            self.previous_keys = int.from_bytes(keys, "little")
+            # A tap on L / R lasts about 0.1 s: look more often while a story map is on screen.
+            ctx.watcher_timeout = 0.05 if on_story_map else 0.5
             self.was_on_story_map = on_story_map
             await self.announce_items(ctx)
             await self.death_link(ctx)
@@ -396,6 +417,19 @@ class DbzSw2Client(BizHawkClient):
             return True
         await bizhawk.guarded_write(ctx.bizhawk_ctx, [(ram.STORY_CURSOR, [cell], ram.MAIN_RAM)], guard)
         return False
+
+    async def cycle_cursor(self, ctx: BizHawkClientContext, story: Story, record: bytes, held: int,
+                           guard: list[tuple[int, bytes, str]]) -> None:
+        """R / L on a story map: the cursor goes to the next / previous open level not won yet (levels received
+        may not be linked to the others on the map)."""
+        step = 1 if pressed(self.previous_keys, held, ram.KEY_R) else -1 if pressed(self.previous_keys, held,
+                                                                                    ram.KEY_L) else 0
+        if not step:
+            return
+        cursor = (await bizhawk.read(ctx.bizhawk_ctx, [(ram.STORY_CURSOR, 1, ram.MAIN_RAM)]))[0]
+        cell = cycle_open_cell(record, story, cursor[0], step)
+        if cell is not None and cell != cursor[0]:
+            await bizhawk.guarded_write(ctx.bizhawk_ctx, [(ram.STORY_CURSOR, [cell], ram.MAIN_RAM)], guard)
 
     async def announce_items(self, ctx: BizHawkClientContext) -> None:
         if self.announced is None:

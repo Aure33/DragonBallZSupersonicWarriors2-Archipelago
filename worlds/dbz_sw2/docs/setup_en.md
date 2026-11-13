@@ -30,7 +30,8 @@ your checks. Only one BizHawk Client can talk to BizHawk at a time.
 ## Playing
 
 - **Story mode**: a level only opens when its item is received. When a map shows, the cursor goes to the first open
-  level not won yet; levels the game opens by itself after a win stay out of reach. A story other than the first
+  level not won yet, and **R / L** move it to the next / previous open level not won yet (hold the button a short
+  moment); levels the game opens by itself after a win stay out of reach. A story other than the first
   seven shows on the story wheel once one of its characters is received.
 - **Maximum mode**: "Maximum Mode" shows the mode on the mode menu. If it arrives while the menu is on screen, leave
   the menu and come back. The ranks you received can be chosen after the team; on the map, the cursor goes to the

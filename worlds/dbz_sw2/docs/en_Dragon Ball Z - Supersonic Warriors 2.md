@@ -24,7 +24,8 @@ once one of its characters is received:
 
 The other 18 characters are items too: they add fighters for Maximum mode teams and the other modes.
 
-A level received may not be linked to the levels already won: when its map shows, the cursor goes to it by itself.
+A level received may not be linked to the levels already won: when its map shows, the cursor goes to it by itself,
+and R / L move it to the next / previous level received and not won yet.
 
 ## Maximum mode
 

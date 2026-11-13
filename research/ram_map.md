@@ -184,3 +184,10 @@ combat gagné → rien.
   sans prendre de dégâts ; **Ultra Super Saiyan** (Gotrunks, après le niveau 4) = condition de temps, seuil de ce
   combat pas encore lu. Aucune vérifiée en jeu (changer de combattant passe par l'écran tactile, que la télécommande
   n'actionne pas).
+
+## Boutons (2026-11-13)
+
+| Donnée | Adresse | Statut | Comment trouvé |
+|---|---|---|---|
+| Boutons tenus (u16, bits du clavier DS : Haut 0x40, R 0x100, L 0x200) | `0x0DD4E0` | ✅ | Photos mémoire sur la carte de Goku : sans bouton, L, R, Haut tenus. L et R ne font rien sur une carte d'histoire dans le jeu |
+

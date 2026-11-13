@@ -1,7 +1,8 @@
 import unittest
 
 from .. import ram
-from ..client import (apply_corrections, battle_lost, character_masks, course_ranks, fighters_hp, first_open_cell,
+from ..client import (apply_corrections, battle_lost, character_masks, course_ranks, cycle_open_cell, fighters_hp,
+                      first_open_cell, pressed,
                       goal_reached,
                       level_corrections, map_flag_corrections, maximum_playable, maximum_target, maximum_won_level,
                       reachable_corrections, received_levels, won_locations)
@@ -150,3 +151,29 @@ class TestDeathLink(unittest.TestCase):
         self.assertFalse(battle_lost(ram.FIGHT_ON, ram.FIGHT_OVER, [0, 900]))  # won
         self.assertFalse(battle_lost(ram.FIGHT_OVER, ram.FIGHT_OVER, [0, 0]))  # already counted
         self.assertFalse(battle_lost(ram.FIGHT_ON, ram.FIGHT_OVER, []))
+
+
+class TestCycleCursor(unittest.TestCase):
+    @staticmethod
+    def record(open_levels: set[int], won: set[int] = frozenset()) -> bytes:
+        data = bytearray(ram.STORY_RECORD_SIZE)
+        for level in open_levels:
+            data[ram.LEVEL_STATES_OFFSET + level - 1] = ram.LEVEL_OPEN
+        for level in won:
+            data[ram.LEVEL_STATES_OFFSET + level - 1] = ram.LEVEL_WON
+        return bytes(data)
+
+    def test_r_and_l_go_round_the_open_levels(self) -> None:
+        record = self.record({1, 10, 12}, won={2})
+        first, tenth, twelfth = GOKU.cells[0], GOKU.cells[9], GOKU.cells[11]
+        self.assertEqual(tenth, cycle_open_cell(record, GOKU, first, 1))
+        self.assertEqual(first, cycle_open_cell(record, GOKU, twelfth, 1))
+        self.assertEqual(twelfth, cycle_open_cell(record, GOKU, first, -1))
+        self.assertEqual(first, cycle_open_cell(record, GOKU, GOKU.cells[1], 1))  # cursor on a won level
+
+    def test_nothing_open(self) -> None:
+        self.assertIsNone(cycle_open_cell(self.record(set()), GOKU, 0, 1))
+
+    def test_only_a_new_press_counts(self) -> None:
+        self.assertTrue(pressed(0, ram.KEY_R, ram.KEY_R))
+        self.assertFalse(pressed(ram.KEY_R, ram.KEY_R, ram.KEY_R))

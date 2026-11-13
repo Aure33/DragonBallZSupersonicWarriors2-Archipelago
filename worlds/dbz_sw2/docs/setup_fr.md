@@ -31,7 +31,8 @@ reçus, et qui envoie vos checks. Un seul BizHawk Client peut parler à BizHawk 
 ## Pendant la partie
 
 - **Mode histoire** : un niveau ne s'ouvre que quand son objet est reçu. À l'arrivée sur une carte, le curseur se
-  place sur le premier niveau ouvert pas encore gagné ; les niveaux que le jeu ouvre tout seul après une victoire
+  place sur le premier niveau ouvert pas encore gagné, et **R / L** l'amènent au niveau ouvert non gagné suivant /
+  précédent (garder le bouton enfoncé un court instant) ; les niveaux que le jeu ouvre tout seul après une victoire
   restent inatteignables. Une histoire autre que les sept premières apparaît sur la roue quand l'un de ses
   personnages est reçu.
 - **Mode Maximum** : « Maximum Mode » fait apparaître le mode dans le menu. S'il arrive pendant que le menu est
