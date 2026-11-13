@@ -165,3 +165,22 @@ Défaite = l'étape passe de 7 à 0x11 avec tous les combattants présents (PV m
 faux 2e joueur) : mort reçue → combat perdu, sans écho ; combat perdu → « Aure lost a battle. » reçu par l'autre ;
 combat gagné → rien.
 
+
+## Scènes « et si… » : conditions en clair (2026-11-13, code ARM9 et ROM)
+
+- **N° de personnage** : table de 37 fiches dans l'ARM9 (67 octets chacune, nom du fichier
+  `romdata/chara/<code>_img.arc`) : 0 `gkn` Goku, 1 `gks`, 2 `ghk`, 3 `gho`, 4 `crr` Krilin, **5 `pic` Piccolo**,
+  6 `vgn` Vegeta, 7 `vgs`, 8 `trk`, 9 `gtk`, 10 `frz`, 11 `frm`, 12 `gnu`, 13 `drg`, 14 `egh`, 15 `cel`, 16 `bmr`,
+  17 `bmj`, 18 `col`, 19 `com`, 20 `brl`, 21 `vga`, 22 `trn`, 23 `gtn`, **24 `ghn` Sangohan**, 25 `cey`, 26 `tsh`,
+  27 `dnd`, 28 `stn`, 29 `sxsv`, 30 `bvd`, 31 `cej`, 32 `zbdd`, 33 `bdk`, 34 `dbr`, 35 `srn`, 36 `nmz` ; 0x26 = vide.
+  Recoupé : après le niveau 1 de Goku, +0x30 = 0 (Goku, au joueur) et +0x34 = 6 (Vegeta, adversaire).
+- Bloc de résultat : +0x30 = combattant du joueur sur le terrain à la fin, +0x34 = dernier adversaire. Bit 0x04 de
+  +0x3C : posé, puis effacé si un combattant du joueur a le drapeau 0x200 à +0x254 de sa fiche ; ce drapeau est posé
+  par la fonction des dégâts (`0x020293A4`, PV à fiche + 0x24A) → **« aucun dégât reçu »**. Bit 0x02 : posé si le
+  seuil `moteur + 0x1BE5A` (copié de +0x3A des paramètres du combat, à son début) dépasse le chronomètre
+  `moteur + 0x1BCA6` (= `0x101B3C`) ; seuil 0 au niveau 1 de Goku.
+- Donc : **Ultimate Kamehameha** (Sangohan, après le niveau 4) = finir avec Piccolo sur le terrain ; **Energy Drain**
+  (Dr Gero, après le niveau 3) = battre Sangohan en dernier ; **Hercule Attack** (Bou, après le niveau 3) = gagner
+  sans prendre de dégâts ; **Ultra Super Saiyan** (Gotrunks, après le niveau 4) = condition de temps, seuil de ce
+  combat pas encore lu. Aucune vérifiée en jeu (changer de combattant passe par l'écran tactile, que la télécommande
+  n'actionne pas).
