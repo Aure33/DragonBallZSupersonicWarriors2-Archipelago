@@ -99,3 +99,33 @@ class TestGokuGoal(DbzSw2TestBase):
         self.assertBeatable(False)
         self.collect_by_name(level_item(GOKU, GOKU.levels))
         self.assertBeatable(True)
+
+
+class TestThreeStories(DbzSw2TestBase):
+    options = {"stories_required": 3}
+
+    def test_any_three_stories_win(self) -> None:
+        state = CollectionState(self.multiworld)
+        for story in STORIES[:3]:
+            for level in range(2, story.levels + 1):
+                state.collect(self.get_item_by_name(level_item(story, level)))
+        self.assertTrue(self.multiworld.can_beat_game(state))
+        self.assertEqual(3, self.world.fill_slot_data()["stories_required"])
+
+
+class TestWithoutMaximum(DbzSw2TestBase):
+    options = {"maximum_mode": False}
+
+    def test_no_maximum_location_nor_item(self) -> None:
+        names = [location.name for location in self.multiworld.get_locations(self.player)]
+        self.assertFalse([name for name in names if name.startswith("Maximum")])
+        pool = [item.name for item in self.multiworld.itempool if item.player == self.player]
+        self.assertFalse([name for name in pool if name.startswith("Maximum")])
+        self.assertEqual(0, self.world.fill_slot_data()["maximum_mode"])
+
+
+class TestManiaGoalForcesMaximum(DbzSw2TestBase):
+    options = {"goal": "maximum_mania", "maximum_mode": False}
+
+    def test_maximum_is_included(self) -> None:
+        self.assertTrue(self.multiworld.get_location("Maximum Mania - Level 20 Cleared", self.player))

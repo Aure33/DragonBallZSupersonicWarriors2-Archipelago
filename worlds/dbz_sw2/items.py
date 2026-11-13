@@ -78,9 +78,10 @@ def create_all_items(world: DbzSw2World) -> None:
     pool = [create_item(world, level_item(story, level)) for story in STORIES for level in range(2, story.levels + 1)]
     pool += [create_item(world, character) for character in CHARACTER_BITS]
     # Level 1 of a rank is open once the rank can be chosen.
-    pool += [create_item(world, rank_item(rank)) for rank in RANKS]
-    pool += [create_item(world, maximum_level_item(rank, level))
-             for rank in RANKS for level in range(2, MAXIMUM_LEVELS + 1)]
+    if world.options.maximum_mode:
+        pool += [create_item(world, rank_item(rank)) for rank in RANKS]
+        pool += [create_item(world, maximum_level_item(rank, level))
+                 for rank in RANKS for level in range(2, MAXIMUM_LEVELS + 1)]
     pool += [create_item(world, FILLER_ITEM)
              for _ in range(len(world.multiworld.get_unfilled_locations(world.player)) - len(pool))]
     world.multiworld.itempool += pool

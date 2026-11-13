@@ -70,6 +70,12 @@ sur le modèle du world *Attack of the Saiyans* (`~/Coding/ArchipelagoRom/Dragon
 - Recherche : interpréteur des scripts et bloc de résultat du combat décodés (`research/ram_map.md`, fin) ; les 4
   techniques « et si… » attendent la liste des n° de personnages et le sens des bits du masque `0x0DD5A0`.
 
+- 2026-11-13 : **world 0.5.0** : options `stories_required` (1 à 15) et `maximum_mode` (Maximum laissé au jeu, le client
+  n'y touche plus), **DeathLink** (étape du combat `0x0DD4C5`, PV à 0 écrits pendant le combat : `ram_map.md`).
+  Vérifié : aucun blocage possible au départ (13 lieux en sphère 1, combattants de base toujours jouables) ; couper
+  les techniques est impossible (215 lieux pour 228 objets). 300/300 seeds, essai réel de DeathLink réussi. Pas
+  encore tagué (prévu après la partie à plusieurs). Reste : 4 techniques « et si… », défilement L/R (proposé).
+
 ## Environnement
 | Élément | Emplacement |
 |---|---|

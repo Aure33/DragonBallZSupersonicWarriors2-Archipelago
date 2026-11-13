@@ -36,8 +36,8 @@ When the map shows, the cursor goes to the first level received and not won yet.
 
 ## What is the goal?
 
-Set by the Goal option: win the last level (the one with the highest number) of every story, only of Goku's story, or
-level 20 of Maximum mode's Mania rank.
+Set by the Goal option: win the last level (the one with the highest number) of every story (or of as many stories as
+`stories_required` asks for, any of them), only of Goku's story, or level 20 of Maximum mode's Mania rank.
 
 ## What does another world's item look like in this game?
 
@@ -46,3 +46,8 @@ Nothing changes on screen: the level you won is marked as won, and BizHawk shows
 ## Options
 
 - **Goal**: `all_stories` (default), `goku_story` or `maximum_mania`.
+- **Stories Required** (1 to 15, default 15): with `all_stories`, how many stories must be finished.
+- **Maximum Mode** (default on): include Maximum mode (60 locations, the mode, its ranks and levels as items). Off:
+  Maximum mode is left as in the original game. Always on with `maximum_mania`.
+- **DeathLink**: losing a battle (every fighter of your team knocked out) sends a death; a death received knocks out
+  your team in the current battle, or in the next one.

@@ -6,7 +6,7 @@ from worlds.AutoWorld import WebWorld, World
 
 from . import client as client  # importing the module registers the BizHawk client
 from . import items, locations
-from .options import DbzSw2Options
+from .options import DbzSw2Options, Goal
 from .rom import DbzSw2ProcedurePatch, DbzSw2Settings
 
 
@@ -49,6 +49,10 @@ class DbzSw2World(World):
     item_name_to_id = items.ITEM_NAME_TO_ID
     location_name_to_id = locations.LOCATION_NAME_TO_ID
 
+    def generate_early(self) -> None:
+        if self.options.goal == Goal.option_maximum_mania:
+            self.options.maximum_mode.value = 1
+
     def create_regions(self) -> None:
         locations.create_all_locations(self)
 
@@ -65,7 +69,8 @@ class DbzSw2World(World):
         return items.FILLER_ITEM
 
     def fill_slot_data(self) -> dict[str, Any]:
-        return {"goal": self.options.goal.value}
+        return {"goal": self.options.goal.value, "stories_required": self.options.stories_required.value,
+                "maximum_mode": self.options.maximum_mode.value, "death_link": self.options.death_link.value}
 
     def generate_output(self, output_directory: str) -> None:
         # The patch holds no change to the game: opening it lets the BizHawk Client start BizHawk with the ROM.

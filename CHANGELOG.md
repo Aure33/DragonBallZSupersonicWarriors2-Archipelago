@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.5.0 — Options and DeathLink
+
+- `stories_required` (1 to 15): with goal `all_stories`, finish only that many stories (any of them).
+- `maximum_mode` (default on): leave Maximum mode out (60 locations and its items fewer) for a shorter game.
+- DeathLink: a battle lost (story or Maximum) sends a death; a death received knocks out your team in the current
+  battle, or in the next one.
+
 ## 0.4.0 — Maximum mode
 
 - The 60 levels of Maximum mode (Novice, Hard, Mania) are locations.

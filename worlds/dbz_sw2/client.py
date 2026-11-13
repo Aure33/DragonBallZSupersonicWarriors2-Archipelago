@@ -12,7 +12,7 @@ from . import ram
 from .data import CHARACTER_BITS, RANKS, STORIES, Rank, Story
 from .items import (CHARACTER_ITEMS, GAME_NAME, ITEM_NAME_TO_ID, LEVEL_ITEMS, MAXIMUM_LEVEL_ITEMS, MAXIMUM_MODE,
                     rank_item)
-from .locations import (LEVEL_LOCATIONS, LOCATION_NAME_TO_ID, TECHNIQUE_LOCATIONS, goal_locations,
+from .locations import (LEVEL_LOCATIONS, LOCATION_NAME_TO_ID, TECHNIQUE_LOCATIONS, goal_count, goal_locations,
                         maximum_level_location_id)
 from .options import Goal
 from .rom import PATCH_FILE_ENDING
@@ -86,8 +86,25 @@ def character_masks(unlocked: int, new: int, item_ids: Collection[int]) -> tuple
     return (unlocked & ~ITEM_CHARACTERS) | wanted, (new & ~removed) | added
 
 
-def goal_reached(goal: int, checked: Collection[int]) -> bool:
-    return all(LOCATION_NAME_TO_ID[location] in checked for location in goal_locations(goal))
+def fighters_hp(slots: bytes) -> list[int]:
+    """HP of the player's fighters present in the battle (slots with a plausible max HP)."""
+    hp = []
+    for slot in range(ram.FIGHTER_SLOTS):
+        current, top = int.from_bytes(slots[slot * ram.FIGHTER_SLOT_SIZE:][:2], "little"), \
+            int.from_bytes(slots[slot * ram.FIGHTER_SLOT_SIZE + 2:][:2], "little")
+        if 0 < top <= 60000 and current <= top:
+            hp.append(current)
+    return hp
+
+
+def battle_lost(previous_phase: int | None, phase: int, hp: list[int]) -> bool:
+    """The battle just ended (FIGHT_ON -> FIGHT_OVER) with every fighter of the player knocked out."""
+    return previous_phase == ram.FIGHT_ON and phase == ram.FIGHT_OVER and bool(hp) and not any(hp)
+
+
+def goal_reached(goal: int, checked: Collection[int], stories_required: int = 15) -> bool:
+    done = sum(LOCATION_NAME_TO_ID[location] in checked for location in goal_locations(goal))
+    return done >= goal_count(goal, stories_required)
 
 
 def apply_corrections(record: bytes, corrections: dict[int, int]) -> bytes:
@@ -174,6 +191,10 @@ class DbzSw2Client(BizHawkClient):
         self.written_progress: list[int | None] = [None] * len(RANKS)
         """Progress of each rank last written by the client: one more means its frontier level was won."""
         self.announced: int | None = None
+        self.previous_phase: int | None = None
+        self.previous_death_link = 0.0
+        self.death_pending = False
+        self.ignore_next_defeat = False
 
     async def validate_rom(self, ctx: BizHawkClientContext) -> bool:
         try:
@@ -209,9 +230,11 @@ class DbzSw2Client(BizHawkClient):
                 ctx.locations_checked |= new_checks
                 await ctx.check_locations(new_checks)
             item_ids = [item.item for item in ctx.items_received]
-            await self.maximum_mode(ctx, item_ids)
+            if (ctx.slot_data or {}).get("maximum_mode", 1):  # off: Maximum mode is left to the game
+                await self.maximum_mode(ctx, item_ids)
             if (not ctx.finished_game and ctx.slot_data is not None
-                    and goal_reached(ctx.slot_data["goal"], ctx.locations_checked)):
+                    and goal_reached(ctx.slot_data["goal"], ctx.locations_checked,
+                                     ctx.slot_data.get("stories_required", 15))):
                 await ctx.send_msgs([{"cmd": "StatusUpdate", "status": ClientStatus.CLIENT_GOAL}])
                 ctx.finished_game = True
 
@@ -239,6 +262,7 @@ class DbzSw2Client(BizHawkClient):
                     self.cursor_pending = not await self.place_cursor(ctx, story, records[story.name], guard)
             self.was_on_story_map = on_story_map
             await self.announce_items(ctx)
+            await self.death_link(ctx)
         except bizhawk.RequestFailedError:
             pass
 
@@ -379,3 +403,33 @@ class DbzSw2Client(BizHawkClient):
         for item in ctx.items_received[self.announced:]:
             await bizhawk.display_message(ctx.bizhawk_ctx, f"Received {ITEM_NAMES.get(item.item, item.item)}")
         self.announced = len(ctx.items_received)
+
+    async def death_link(self, ctx: BizHawkClientContext) -> None:
+        """A battle lost sends a death; a death received knocks out the player's fighters in the current or next
+        battle (the game then shows "LOSE")."""
+        if not (ctx.slot_data or {}).get("death_link"):
+            return
+        if "DeathLink" not in ctx.tags:
+            await ctx.update_death_link(True)
+            self.previous_death_link = ctx.last_death_link
+        if self.previous_death_link != ctx.last_death_link:
+            self.previous_death_link = ctx.last_death_link
+            self.death_pending = True
+        phase_raw, slots = await bizhawk.read(ctx.bizhawk_ctx, [
+            (ram.FIGHT_PHASE, 1, ram.MAIN_RAM),
+            (ram.PLAYER_FIGHTERS, ram.FIGHTER_SLOT_SIZE * (ram.FIGHTER_SLOTS - 1) + 4, ram.MAIN_RAM)])
+        phase, hp = phase_raw[0], fighters_hp(slots)
+        if battle_lost(self.previous_phase, phase, hp):
+            if self.ignore_next_defeat:
+                self.ignore_next_defeat = False  # the defeat came from a received death
+            else:
+                await ctx.send_death(f"{ctx.player_names[ctx.slot]} lost a battle.")
+                self.previous_death_link = ctx.last_death_link
+        self.previous_phase = phase
+        if self.death_pending and phase == ram.FIGHT_ON and any(hp):
+            writes = [(ram.PLAYER_FIGHTERS + slot * ram.FIGHTER_SLOT_SIZE, [0, 0], ram.MAIN_RAM)
+                      for slot in range(ram.FIGHTER_SLOTS)
+                      if int.from_bytes(slots[slot * ram.FIGHTER_SLOT_SIZE + 2:][:2], "little")]
+            if await bizhawk.guarded_write(ctx.bizhawk_ctx, writes, [(ram.FIGHT_PHASE, phase_raw, ram.MAIN_RAM)]):
+                self.death_pending = False
+                self.ignore_next_defeat = True

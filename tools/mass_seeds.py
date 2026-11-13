@@ -30,6 +30,8 @@ ACCESSIBILITY_WARNING = "Location Accessibility requirements not fulfilled"
 def dbz_yaml(name: str, rng: random.Random) -> str:
     return (f"name: {name}\ngame: {GAME}\n{GAME}:\n"
             f"  goal: {rng.choice(['all_stories', 'goku_story', 'maximum_mania'])}\n"
+            f"  stories_required: {rng.choice([15, rng.randint(1, 14)])}\n"
+            f"  maximum_mode: {rng.choice(['true', 'false'])}\n"
             f"  accessibility: {rng.choice(['full', 'minimal'])}\n"
             f"  progression_balancing: {rng.randint(0, 99)}\n")
 

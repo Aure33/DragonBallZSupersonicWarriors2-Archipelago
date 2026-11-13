@@ -26,7 +26,9 @@ game itself is not modified: the client reads and writes the game's memory while
 - **All 28 unlockable characters** are items; the 8 stories that are hidden at first show once one of their
   characters is received.
 - **Maximum mode** and its Hard and Mania ranks are items too.
-- **Goals**: the last level of every story, of Goku's story only, or level 20 of Maximum mode's Mania rank.
+- **Goals**: the last level of every story (or of a number of them), of Goku's story only, or level 20 of Maximum
+  mode's Mania rank. Maximum mode can be left out for a shorter game.
+- **DeathLink**: a battle lost sends a death; a death received makes you lose the current battle.
 
 ## Requirements
 

@@ -67,6 +67,11 @@ def goal_locations(goal: int) -> list[str]:
     return [level_location(story, story.levels) for story in goal_stories(goal)]
 
 
+def goal_count(goal: int, stories_required: int) -> int:
+    """How many of goal_locations() must be done: all of them, or stories_required stories with all_stories."""
+    return min(stories_required, len(STORIES)) if goal == Goal.option_all_stories else len(goal_locations(goal))
+
+
 class DbzSw2Location(Location):
     game = GAME_NAME
 
@@ -76,7 +81,8 @@ def create_all_locations(world: DbzSw2World) -> None:
     world.multiworld.regions.append(menu)
     names = [level_location(story, level) for story in STORIES for level in range(1, story.levels + 1)]
     names += [technique_location(technique) for technique in STORY_TECHNIQUES]
-    names += [maximum_level_location(rank, level) for rank in RANKS for level in range(1, MAXIMUM_LEVELS + 1)]
+    if world.options.maximum_mode:
+        names += [maximum_level_location(rank, level) for rank in RANKS for level in range(1, MAXIMUM_LEVELS + 1)]
     for name in names:
         menu.locations.append(DbzSw2Location(world.player, name, LOCATION_NAME_TO_ID[name], menu))
 
@@ -103,10 +109,11 @@ def set_all_rules(world: DbzSw2World) -> None:
     for technique in STORY_TECHNIQUES:
         set_rule(world.get_location(technique_location(technique)),
                  lambda state, technique=technique: can_play(state, world.player, technique.story, technique.level))
-    for rank in RANKS:
+    for rank in RANKS if world.options.maximum_mode else ():
         for level in range(1, MAXIMUM_LEVELS + 1):
             set_rule(world.get_location(maximum_level_location(rank, level)),
                      lambda state, rank=rank, level=level: can_play_maximum(state, world.player, rank, level))
     goal = goal_locations(world.options.goal.value)
+    count = goal_count(world.options.goal.value, world.options.stories_required.value)
     world.multiworld.completion_condition[world.player] = (
-        lambda state: all(state.can_reach_location(location, world.player) for location in goal))
+        lambda state: sum(state.can_reach_location(location, world.player) for location in goal) >= count)

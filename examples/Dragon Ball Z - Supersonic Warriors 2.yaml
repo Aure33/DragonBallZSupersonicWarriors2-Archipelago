@@ -34,7 +34,7 @@ game: Dragon Ball Z - Supersonic Warriors 2
 requires:
   version: 0.6.8 # Version of Archipelago required for this yaml to work as expected.
   game:
-    Dragon Ball Z - Supersonic Warriors 2: 0.4.0 # Version of the world required for this yaml to work as expected.
+    Dragon Ball Z - Supersonic Warriors 2: 0.5.0 # Version of the world required for this yaml to work as expected.
 
 Dragon Ball Z - Supersonic Warriors 2:
   ################
@@ -66,12 +66,36 @@ Dragon Ball Z - Supersonic Warriors 2:
     minimal: 0
 
   goal:
-    # all_stories: win the last level of every story (the level with the highest number on its map).
+    # all_stories: win the last level (the level with the highest number on its map) of as many stories as
+    # stories_required asks for.
     # goku_story: win the last level of Goku's story; a shorter game.
     # maximum_mania: win the last level (20) of Maximum mode's Mania rank.
     all_stories: 50
     goku_story: 0
     maximum_mania: 0
+
+  stories_required:
+    # With goal all_stories: how many stories must be finished (any of them). 15 = every story.
+    #
+    # You can define additional values between the minimum and maximum values.
+    # Minimum value is 1
+    # Maximum value is 15
+    15: 50
+    random: 0
+    random-low: 0 # random value weighted towards lower values
+    random-high: 0 # random value weighted towards higher values
+    random-range-1-15: 0 # random value between 1 and 15
+
+  maximum_mode:
+    # Include Maximum mode: its 60 levels are locations, and the mode, its ranks and its levels are items.
+    # Off: Maximum mode is left as in the original game. Always on with goal maximum_mania.
+    'false': 0
+    'true': 50
+
+  death_link:
+    # When you die, everyone who enabled death link dies. Of course, the reverse is true too.
+    'false': 50
+    'true': 0
 
   ###########################
   # Item & Location Options #

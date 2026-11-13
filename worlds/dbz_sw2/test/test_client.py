@@ -1,7 +1,8 @@
 import unittest
 
 from .. import ram
-from ..client import (apply_corrections, character_masks, course_ranks, first_open_cell, goal_reached,
+from ..client import (apply_corrections, battle_lost, character_masks, course_ranks, fighters_hp, first_open_cell,
+                      goal_reached,
                       level_corrections, map_flag_corrections, maximum_playable, maximum_target, maximum_won_level,
                       reachable_corrections, received_levels, won_locations)
 from ..data import CHARACTER_BITS, GOKU, RANKS, STORIES
@@ -93,6 +94,11 @@ class TestGoal(unittest.TestCase):
         self.assertFalse(goal_reached(Goal.option_maximum_mania, last_levels))
         self.assertTrue(goal_reached(Goal.option_maximum_mania, {mania_last}))
 
+    def test_stories_required(self) -> None:
+        last_levels = [LOCATION_NAME_TO_ID[level_location(story, story.levels)] for story in STORIES]
+        self.assertTrue(goal_reached(Goal.option_all_stories, set(last_levels[:3]), stories_required=3))
+        self.assertFalse(goal_reached(Goal.option_all_stories, set(last_levels[:2]), stories_required=3))
+
 
 class TestMaximum(unittest.TestCase):
     NOVICE, HARD = RANKS[0], RANKS[1]
@@ -125,3 +131,22 @@ class TestMaximum(unittest.TestCase):
     def test_reachable_cells(self) -> None:
         flags = bytes([0x12] + [0x0A] * 19)
         self.assertEqual({0: 0x02, 7: 0x1A}, reachable_corrections(self.NOVICE.cells, {10}, flags))
+
+
+class TestDeathLink(unittest.TestCase):
+    @staticmethod
+    def slots(*fighters: tuple[int, int]) -> bytes:
+        data = bytearray(ram.FIGHTER_SLOT_SIZE * (ram.FIGHTER_SLOTS - 1) + 4)
+        for slot, (hp, top) in enumerate(fighters):
+            data[slot * ram.FIGHTER_SLOT_SIZE:slot * ram.FIGHTER_SLOT_SIZE + 4] = (
+                hp.to_bytes(2, "little") + top.to_bytes(2, "little"))
+        return bytes(data)
+
+    def test_empty_slots_are_left_out(self) -> None:
+        self.assertEqual([5173, 13000], fighters_hp(self.slots((5173, 13000), (13000, 13000))))
+
+    def test_loss_when_the_battle_ends_with_every_fighter_down(self) -> None:
+        self.assertTrue(battle_lost(ram.FIGHT_ON, ram.FIGHT_OVER, [0, 0]))
+        self.assertFalse(battle_lost(ram.FIGHT_ON, ram.FIGHT_OVER, [0, 900]))  # won
+        self.assertFalse(battle_lost(ram.FIGHT_OVER, ram.FIGHT_OVER, [0, 0]))  # already counted
+        self.assertFalse(battle_lost(ram.FIGHT_ON, ram.FIGHT_OVER, []))

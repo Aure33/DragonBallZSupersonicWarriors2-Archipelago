@@ -76,3 +76,15 @@ COURSE_RANKS = 0x1284E0
 Set from the progress when the screen opens, read when a rank is chosen. It sits in a screen object (same address in
 every test, also when coming back from a map): the client checks this layout before writing."""
 RANK_AVAILABLE = 0xFF
+
+# Battles (research/ram_map.md, "Combat" and "DeathLink").
+FIGHT_PHASE = 0x0DD4C5
+"""Step of the battle: FIGHT_ON while the fighters fight (story and Maximum), FIGHT_OVER once a side is knocked out
+(win or loss), then other values (2 on the Game Over screen of Maximum mode); 0 outside battles."""
+FIGHT_ON = 0x07
+FIGHT_OVER = 0x11
+PLAYER_FIGHTERS = 0x107812
+"""Player's 3 fighter slots, FIGHTER_SLOT_SIZE apart: u16 HP then u16 max HP; an empty slot holds 0 / 0. Writing 0
+HP to every fighter during a battle makes the game show "KnockOut!! LOSE"."""
+FIGHTER_SLOT_SIZE = 0x2D8
+FIGHTER_SLOTS = 3

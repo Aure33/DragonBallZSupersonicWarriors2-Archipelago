@@ -153,3 +153,15 @@ niveaux → combat → carte.
 - Les scènes « et si… » en dépendent (`46 0C` puis `52 04 12xxx`) : Sangohan 12003 si `0x14` = 5, Gotrunks 12003 si
   bit 0x02, Bou 12002 si bit 0x04, Dr Gero 13002 si `0x15` = 24. Leurs 4 techniques restent hors du world tant que
   la liste des n° de personnages et le sens exact de chaque bit ne sont pas sûrs.
+
+## DeathLink (2026-11-13, états 3 et 9 de Claude sur `sw2_research`)
+
+| Donnée | Adresse | Statut | Comment trouvé |
+|---|---|---|---|
+| **Étape du combat** : 7 pendant le combat (histoire et Maximum), 0x11 dès qu'un camp est K.O. (victoire **ou** défaite), 2 sur l'écran « Game Over / Continue? » du Maximum, 0 hors combat | `0x0DD4C5` | ✅ | Photos mémoire : 2 en combat (histoire), carte, menu, carte du Maximum, après une défaite ; puis combat du Maximum (7), défaite (0x11 → 2), victoire (0x11) |
+| PV des combattants du joueur : 0 écrit à tous pendant le combat → « KnockOut!! LOSE » | `0x107812` (+ 0x2D8 par emplacement) | ✅ | Histoire : retour à la carte ; Maximum : « Game Over / Continue? ». Hors combat, ces emplacements gardent des valeurs sans rapport |
+
+Défaite = l'étape passe de 7 à 0x11 avec tous les combattants présents (PV max non nul) à 0 PV. Essai réel (seed SW2 +
+faux 2e joueur) : mort reçue → combat perdu, sans écho ; combat perdu → « Aure lost a battle. » reçu par l'autre ;
+combat gagné → rien.
+
